@@ -1,1 +1,17 @@
 // TODO (TV4): Giao tiếp trực tiếp với Firebase - watchMyAppointments, cancelByCustomer, watchAll, confirm, reject, complete, markNoShow, markRefunded, getRevenue.
+import '../models/appointment_model.dart';
+
+/// Chủ sở hữu: TV4.
+abstract class AppointmentRepository {
+  Stream<List<AppointmentModel>> watchMyAppointments(String uid);
+  Future<void> cancelByCustomer(AppointmentModel appointment);
+  Stream<List<AppointmentModel>> watchAll(String status);
+  Future<void> confirm(String id);
+  Future<void> reject(String id, String reason);
+  Future<void> complete(String id);
+  Future<void> markNoShow(String id);
+  Future<void> markRefunded(String id);
+
+  /// Ngày dạng 'yyyy-MM-dd', tính cả hai đầu.
+  Future<int> getRevenue(String fromDate, String toDate);
+}
