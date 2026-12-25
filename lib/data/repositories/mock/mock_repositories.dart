@@ -1,5 +1,8 @@
 // TODO (TV1): Bản giả lập 4 Repository để làm song song Tuần 1.
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
 
 import '../../models/appointment_model.dart';
 import '../../models/barber_model.dart';
@@ -8,6 +11,7 @@ import '../../models/service_model.dart';
 import '../../models/shop_info_model.dart';
 import '../../models/slot_model.dart';
 import '../../models/user_model.dart';
+import '../../models/time_slot_model.dart';
 import '../appointment_repository.dart';
 import '../auth_repository.dart';
 import '../booking_repository.dart';
@@ -63,9 +67,17 @@ class MockAuthRepository implements AuthRepository {
 
   @override
   Future<UserModel> signIn(String email, String password) async {
-    if (_passwords[email] != password)
+    final normalized = email.trim().toLowerCase();
+    UserModel? account;
+    for (final user in _users.values) {
+      if (user.email.toLowerCase() == normalized || user.phone == normalized) {
+        account = user;
+        break;
+      }
+    }
+    if (account == null || _passwords[account.email] != password)
       throw Exception('Sai email hoặc mật khẩu');
-    return _current = _users[email]!;
+    return _current = account;
   }
 
   @override
@@ -100,52 +112,95 @@ class MockAuthRepository implements AuthRepository {
 }
 
 class MockSalonRepository implements SalonRepository {
-  @override
-  Future<List<ServiceModel>> getServices() async => const [
-        ServiceModel(
-            id: 's01', name: 'Cắt tóc nam', price: 100000, durationMinutes: 45),
-        ServiceModel(
-            id: 's02',
-            name: 'Cắt + gội + tạo kiểu',
-            price: 150000,
-            durationMinutes: 60),
-        ServiceModel(
-            id: 's03', name: 'Uốn tóc', price: 350000, durationMinutes: 90),
-      ];
+  List<ServiceModel>? _services;
+  List<BarberModel>? _barbers;
+  List<HairstyleModel>? _hairstyles;
+  List<TimeSlotModel>? _timeSlots;
+
+  Future<void> _load() async {
+    if (_services != null) return;
+    final serviceJson =
+        jsonDecode(await rootBundle.loadString('assets/data/services.json'))
+            as List;
+    final barberJson =
+        jsonDecode(await rootBundle.loadString('assets/data/barbers.json'))
+            as List;
+    final styleJson =
+        jsonDecode(await rootBundle.loadString('assets/data/hairstyles.json'))
+            as List;
+    final slotJson =
+        jsonDecode(await rootBundle.loadString('assets/data/time_slots.json'))
+            as List;
+    _services = serviceJson
+        .map((item) => ServiceModel.fromMap(
+            item['id'] as String, Map<String, dynamic>.from(item as Map)))
+        .toList();
+    _barbers = barberJson
+        .map((item) => BarberModel.fromMap(
+            item['id'] as String, Map<String, dynamic>.from(item as Map)))
+        .toList();
+    _hairstyles = styleJson
+        .map((item) => HairstyleModel.fromMap(
+            item['id'] as String, Map<String, dynamic>.from(item as Map)))
+        .toList();
+    _timeSlots = slotJson
+        .map((item) =>
+            TimeSlotModel.fromMap(Map<String, dynamic>.from(item as Map)))
+        .toList();
+  }
 
   @override
-  Future<List<HairstyleModel>> getHairstyles() async => const [
-        HairstyleModel(
-            id: 'h01',
-            name: 'Side Part',
-            imageUrl: '',
-            tag: 'Lịch lãm',
-            description: 'Kiểu tóc Side Part lịch lãm'),
-        HairstyleModel(
-            id: 'h02',
-            name: 'Undercut',
-            imageUrl: '',
-            tag: 'Cá tính',
-            description: 'Kiểu tóc Undercut cá tính'),
-        HairstyleModel(
-            id: 'h03',
-            name: 'Mohican',
-            imageUrl: '',
-            tag: 'Trẻ trung',
-            description: 'Kiểu tóc Mohican trẻ trung'),
-      ];
+  Future<List<ServiceModel>> getServices() async {
+    await _load();
+    return _services!.where((service) => service.isActive).toList();
+  }
 
   @override
-  Future<List<BarberModel>> getBarbers() async => const [
-        BarberModel(id: 'b01', name: 'Thợ Nam'),
-        BarberModel(id: 'b02', name: 'Thợ Hùng')
-      ];
+  Future<List<ServiceModel>> getAllServices() async {
+    await _load();
+    return List.unmodifiable(_services!);
+  }
+
+  @override
+  Future<void> saveService(ServiceModel service) async {
+    await _load();
+    final index = _services!.indexWhere((item) => item.id == service.id);
+    if (index < 0) {
+      _services!.add(service);
+    } else {
+      _services![index] = service;
+    }
+  }
+
+  @override
+  Future<void> deleteService(String id) async {
+    await _load();
+    _services!.removeWhere((service) => service.id == id);
+  }
+
+  @override
+  Future<List<HairstyleModel>> getHairstyles() async {
+    await _load();
+    return List.unmodifiable(_hairstyles!);
+  }
+
+  @override
+  Future<List<BarberModel>> getBarbers() async {
+    await _load();
+    return _barbers!.where((barber) => barber.isActive).toList();
+  }
 
   @override
   Future<ShopInfoModel> getShopInfo() async => const ShopInfoModel(
       name: 'Barber Shop',
       address: '123 Đường ABC, TP.HCM',
       hotline: '0900000000');
+
+  @override
+  Future<List<TimeSlotModel>> getTimeSlots() async {
+    await _load();
+    return List.unmodifiable(_timeSlots!);
+  }
 }
 
 class MockBookingRepository implements BookingRepository {
@@ -167,11 +222,10 @@ class MockBookingRepository implements BookingRepository {
     store.appointments[id] = draft.copyWith(
         id: id, status: 'awaiting_payment', expiresAt: expiresAt);
     for (final slotId in draft.slotIds) {
-      final hhmm = slotId.split('_')[1];
       store.slots[slotId] = SlotModel(
         id: slotId,
         date: draft.date,
-        timeSlot: '${hhmm.substring(0, 2)}:${hhmm.substring(2)}',
+        timeSlot: draft.timeSlot,
         barberId: draft.barberId,
         appointmentId: id,
         userId: draft.userId,
@@ -241,6 +295,27 @@ class MockAppointmentRepository implements AppointmentRepository {
             cancelledBy: 'customer',
             refundAmount: a.paidAmount,
             refundStatus: 'refund_pending'));
+  }
+
+  @override
+  Future<void> reschedule(
+      AppointmentModel appointment, String date, String time) async {
+    store.releaseSlots(appointment.id);
+    final slotId =
+        '${appointment.barberId}_${date}_${time.replaceAll(':', '')}';
+    store.slots[slotId] = SlotModel(
+      id: slotId,
+      date: date,
+      timeSlot: time,
+      barberId: appointment.barberId,
+      appointmentId: appointment.id,
+      userId: appointment.userId,
+      status: 'booked',
+    );
+    store.update(
+        appointment.id,
+        (current) =>
+            current.copyWith(date: date, timeSlot: time, slotIds: [slotId]));
   }
 
   @override

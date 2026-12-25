@@ -1,22 +1,32 @@
 // TODO (TV1): Model Barber (Firestore <-> Dart), chốt Ngày 1-2.
 // Trường: id, name, avatarUrl, isActive.
 class BarberModel {
-  final String id, name, avatarUrl;
+  final String id, name, avatarUrl, specialty;
+  final double rating;
   final bool isActive;
 
   const BarberModel(
       {required this.id,
       required this.name,
       this.avatarUrl = '',
+      this.specialty = '',
+      this.rating = 0,
       this.isActive = true});
 
   factory BarberModel.fromMap(String id, Map<String, dynamic> m) => BarberModel(
         id: id,
         name: m['name'] ?? '',
         avatarUrl: m['avatarUrl'] ?? '',
+        specialty: m['specialty'] ?? '',
+        rating: (m['rating'] as num?)?.toDouble() ?? 0,
         isActive: m['isActive'] ?? true,
       );
 
-  Map<String, dynamic> toMap() =>
-      {'name': name, 'avatarUrl': avatarUrl, 'isActive': isActive};
+  Map<String, dynamic> toMap() => {
+        'name': name,
+        'avatarUrl': avatarUrl,
+        'specialty': specialty,
+        'rating': rating,
+        'isActive': isActive
+      };
 }

@@ -8,6 +8,7 @@ class AppointmentModel {
       userId,
       customerName,
       customerPhone,
+      customerEmail,
       barberId,
       barberName;
 
@@ -31,6 +32,7 @@ class AppointmentModel {
     required this.userId,
     required this.customerName,
     required this.customerPhone,
+    this.customerEmail = '',
     required this.barberId,
     required this.barberName,
     required this.items,
@@ -67,6 +69,7 @@ class AppointmentModel {
         userId: m['userId'] ?? '',
         customerName: m['customerName'] ?? '',
         customerPhone: m['customerPhone'] ?? '',
+        customerEmail: m['customerEmail'] ?? '',
         barberId: m['barberId'] ?? '',
         barberName: m['barberName'] ?? '',
         items: List<Map<String, dynamic>>.from(
@@ -99,6 +102,7 @@ class AppointmentModel {
         'userId': userId,
         'customerName': customerName,
         'customerPhone': customerPhone,
+        'customerEmail': customerEmail,
         'barberId': barberId,
         'barberName': barberName,
         'items': items,
@@ -134,6 +138,10 @@ class AppointmentModel {
     int? revenueAmount,
     DateTime? expiresAt,
     DateTime? checkedInAt,
+    String? date,
+    String? timeSlot,
+    String? endTime,
+    List<String>? slotIds,
   }) =>
       AppointmentModel.fromMap(id ?? this.id, {
         ...toMap(),
@@ -145,5 +153,9 @@ class AppointmentModel {
         if (revenueAmount != null) 'revenueAmount': revenueAmount,
         if (expiresAt != null) 'expiresAt': _ts(expiresAt),
         if (checkedInAt != null) 'checkedInAt': _ts(checkedInAt),
+        if (date != null) 'date': date,
+        if (timeSlot != null) 'timeSlot': timeSlot,
+        if (endTime != null) 'endTime': endTime,
+        if (slotIds != null) 'slotIds': slotIds,
       });
 }

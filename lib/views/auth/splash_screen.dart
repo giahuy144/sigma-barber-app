@@ -60,10 +60,10 @@ class _SplashScreenState extends State<SplashScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.content_cut, size: 80, color: AppColors.gold),
+              Icon(Icons.content_cut, size: 80, color: AppColors.brand),
               SizedBox(height: 16),
               Text('BARBER SHOP',
-                  style: TextStyle(fontSize: 24, color: AppColors.gold)),
+                  style: TextStyle(fontSize: 24, color: AppColors.brand)),
               SizedBox(height: 32),
               CircularProgressIndicator(),
             ],

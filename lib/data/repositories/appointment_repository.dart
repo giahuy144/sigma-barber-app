@@ -5,6 +5,8 @@ import '../models/appointment_model.dart';
 abstract class AppointmentRepository {
   Stream<List<AppointmentModel>> watchMyAppointments(String uid);
   Future<void> cancelByCustomer(AppointmentModel appointment);
+  Future<void> reschedule(
+      AppointmentModel appointment, String date, String time);
   Stream<List<AppointmentModel>> watchAll(String status);
   Future<void> confirm(String id);
   Future<void> reject(String id, String reason);

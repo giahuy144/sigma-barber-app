@@ -1,11 +1,15 @@
-// TODO (TV1): Bảng màu (Đen #121212, Vàng đồng #D4AF37).
 import 'package:flutter/material.dart';
 
+/// Palette sampled from the Nếp Figma foundations.
 class AppColors {
-  static const background = Color(0xFF121212);
-  static const surface = Color(0xFF1E1E1E);
-  static const gold = Color(0xFFD4AF37);
-  static const text = Color(0xFFF5F5F5);
-  static const textMuted = Color(0xFF9E9E9E);
-  static const error = Color(0xFFE57373);
+  static const ink = Color(0xFF1F1F1F);
+  static const muted = Color(0xFF7A746E);
+  static const brand = Color(0xFF725744);
+  static const brandDark = Color(0xFF594332);
+  static const canvas = Color(0xFFFFFFFF);
+  static const soft = Color(0xFFF7F5F2);
+  static const sand = Color(0xFFEFE5DB);
+  static const line = Color(0xFFEAE4DE);
+  static const success = Color(0xFF39735A);
+  static const error = Color(0xFFB44336);
 }

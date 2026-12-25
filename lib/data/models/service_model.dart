@@ -1,7 +1,7 @@
 // TODO (TV1): Model Service (Firestore <-> Dart), chốt Ngày 1-2.
 // Trường: id, name, price, durationMinutes, imageUrl, description, isActive.
 class ServiceModel {
-  final String id, name, imageUrl, description;
+  final String id, name, imageUrl, description, category;
   final int price, durationMinutes;
   final bool isActive;
 
@@ -12,6 +12,7 @@ class ServiceModel {
     required this.durationMinutes,
     this.imageUrl = '',
     this.description = '',
+    this.category = 'Cắt',
     this.isActive = true,
   });
 
@@ -23,6 +24,7 @@ class ServiceModel {
         durationMinutes: (m['durationMinutes'] ?? 60) as int,
         imageUrl: m['imageUrl'] ?? '',
         description: m['description'] ?? '',
+        category: m['category'] ?? 'Cắt',
         isActive: m['isActive'] ?? true,
       );
 
@@ -32,6 +34,28 @@ class ServiceModel {
         'durationMinutes': durationMinutes,
         'imageUrl': imageUrl,
         'description': description,
+        'category': category,
         'isActive': isActive,
       };
+
+  ServiceModel copyWith({
+    String? id,
+    String? name,
+    int? price,
+    int? durationMinutes,
+    String? imageUrl,
+    String? description,
+    String? category,
+    bool? isActive,
+  }) =>
+      ServiceModel(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        price: price ?? this.price,
+        durationMinutes: durationMinutes ?? this.durationMinutes,
+        imageUrl: imageUrl ?? this.imageUrl,
+        description: description ?? this.description,
+        category: category ?? this.category,
+        isActive: isActive ?? this.isActive,
+      );
 }
