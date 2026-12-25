@@ -12,6 +12,7 @@ import '../../data/repositories/salon_repository.dart';
 import '../../view_models/auth_viewmodel.dart';
 import '../../view_models/booking_viewmodel.dart';
 import '../shared/public_layout.dart';
+import '../shared/local_asset_image.dart';
 
 class BookingScreen extends StatefulWidget {
   const BookingScreen({super.key});
@@ -493,10 +494,12 @@ class _BarberChoice extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(children: [
-              ClipRRect(
+              LocalAssetImage(
+                imagePath: barber.avatarUrl,
+                width: 52,
+                height: 52,
+                fallbackIcon: Icons.person_outline_rounded,
                 borderRadius: BorderRadius.circular(26),
-                child: Image.asset(barber.avatarUrl,
-                    width: 52, height: 52, fit: BoxFit.cover),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -510,9 +513,6 @@ class _BarberChoice extends StatelessWidget {
                         style: const TextStyle(
                             color: AppColors.muted, fontSize: 13)),
                   ])),
-              Text('★ ${barber.rating.toStringAsFixed(1)}',
-                  style: const TextStyle(
-                      color: AppColors.brand, fontWeight: FontWeight.w600)),
               const SizedBox(width: 12),
               Icon(selected ? Icons.check_circle : Icons.radio_button_unchecked,
                   color: AppColors.brand),

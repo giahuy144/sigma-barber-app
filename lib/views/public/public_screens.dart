@@ -6,9 +6,11 @@ import '../../core/localization/app_strings.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../data/models/barber_model.dart';
 import '../../data/models/hairstyle_model.dart';
+import '../../data/models/shop_info_model.dart';
 import '../../data/models/service_model.dart';
 import '../../data/repositories/salon_repository.dart';
 import '../shared/public_layout.dart';
+import '../shared/local_asset_image.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -17,6 +19,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final salon = context.read<SalonRepository>();
+    final shopInfo = salon.getShopInfo();
     return PublicLayout(
       currentRoute: '/',
       child: ListView(
@@ -36,13 +39,7 @@ class HomeScreen extends StatelessWidget {
                   children: [
                     hero,
                     const SizedBox(height: 18),
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: Image.asset('assets/figma/asset1.png',
-                          height: 320,
-                          width: double.infinity,
-                          fit: BoxFit.cover),
-                    ),
+                    _HeroPhoto(shopInfo: shopInfo, height: 320),
                   ],
                 );
               }
@@ -50,15 +47,7 @@ class HomeScreen extends StatelessWidget {
                 children: [
                   Expanded(child: hero),
                   const SizedBox(width: 28),
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(16),
-                      child: Image.asset('assets/figma/asset1.png',
-                          height: 420,
-                          width: double.infinity,
-                          fit: BoxFit.cover),
-                    ),
-                  ),
+                  Expanded(child: _HeroPhoto(shopInfo: shopInfo, height: 420)),
                 ],
               );
             }),
@@ -374,6 +363,25 @@ class _PricingScreenState extends State<PricingScreen> {
   }
 }
 
+class _HeroPhoto extends StatelessWidget {
+  const _HeroPhoto({required this.shopInfo, required this.height});
+  final Future<ShopInfoModel> shopInfo;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<ShopInfoModel>(
+        future: shopInfo,
+        builder: (context, snapshot) => LocalAssetImage(
+          imagePath: snapshot.data?.heroImageUrl,
+          height: height,
+          width: double.infinity,
+          fit: BoxFit.cover,
+          fallbackIcon: Icons.storefront_outlined,
+          borderRadius: BorderRadius.circular(16),
+        ),
+      );
+}
+
 class _HeroPanel extends StatelessWidget {
   const _HeroPanel(
       {required this.title, required this.body, required this.onBook});
@@ -430,8 +438,12 @@ class _StyleCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Image.asset(style.imageUrl,
-                height: 190, width: double.infinity, fit: BoxFit.cover),
+            LocalAssetImage(
+              imagePath: style.imageUrl,
+              height: 190,
+              width: double.infinity,
+              fallbackIcon: Icons.content_cut_rounded,
+            ),
             Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -461,10 +473,12 @@ class _BarberCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
         ),
         child: Row(children: [
-          ClipRRect(
+          LocalAssetImage(
+            imagePath: barber.avatarUrl,
+            width: 56,
+            height: 56,
+            fallbackIcon: Icons.person_outline_rounded,
             borderRadius: BorderRadius.circular(28),
-            child: Image.asset(barber.avatarUrl,
-                width: 56, height: 56, fit: BoxFit.cover),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -477,10 +491,6 @@ class _BarberCard extends StatelessWidget {
                     style:
                         const TextStyle(color: AppColors.muted, fontSize: 12)),
               ])),
-          if (barber.rating > 0)
-            Text('★ ${barber.rating.toStringAsFixed(1)}',
-                style: const TextStyle(
-                    color: AppColors.brand, fontWeight: FontWeight.w600)),
         ]),
       );
 }

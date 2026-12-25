@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 class AppTokens {
   static const String fontFamily = 'Be Vietnam Pro';
   static const double mobileBreakpoint = 680;
+  static const double desktopNavigationBreakpoint = 960;
   static const double tabletBreakpoint = 1024;
   static const double contentMaxWidth = 1200;
   static const double space1 = 4;

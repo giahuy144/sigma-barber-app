@@ -1,5 +1,5 @@
 [
-  {"id":"barber-nam","name":"Hoàng Nam","avatarUrl":"assets/figma/asset5.png","specialty":"Tỉa tầng, cắt kiểu Hàn","rating":4.9,"isActive":true},
-  {"id":"barber-huy","name":"Đức Huy","avatarUrl":"assets/figma/asset7.png","specialty":"Uốn và tạo kiểu","rating":4.8,"isActive":true},
-  {"id":"barber-khai","name":"Tuấn Khải","avatarUrl":"assets/figma/asset8.png","specialty":"Nhuộm và tư vấn màu","rating":4.9,"isActive":true}
+  {"id":"barber-nam","name":"Hoàng Nam","avatarUrl":"","specialty":"Tỉa tầng, cắt kiểu Hàn","isActive":true},
+  {"id":"barber-huy","name":"Đức Huy","avatarUrl":"","specialty":"Uốn và tạo kiểu","isActive":true},
+  {"id":"barber-khai","name":"Tuấn Khải","avatarUrl":"","specialty":"Nhuộm và tư vấn màu","isActive":true}
 ]

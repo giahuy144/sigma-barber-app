@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -46,7 +47,12 @@ class BarberApp extends StatelessWidget {
         theme: AppTheme.light,
         locale: const Locale('vi'),
         supportedLocales: const [Locale('vi')],
-        localizationsDelegates: const [AppStrings.delegate],
+        localizationsDelegates: const [
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+          AppStrings.delegate,
+        ],
         initialRoute: '/',
         routes: {
           '/': (_) => const HomeScreen(),

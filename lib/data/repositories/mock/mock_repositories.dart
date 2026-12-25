@@ -116,6 +116,7 @@ class MockSalonRepository implements SalonRepository {
   List<BarberModel>? _barbers;
   List<HairstyleModel>? _hairstyles;
   List<TimeSlotModel>? _timeSlots;
+  ShopInfoModel? _shopInfo;
 
   Future<void> _load() async {
     if (_services != null) return;
@@ -131,6 +132,8 @@ class MockSalonRepository implements SalonRepository {
     final slotJson =
         jsonDecode(await rootBundle.loadString('assets/data/time_slots.json'))
             as List;
+    final shopJson = jsonDecode(
+        await rootBundle.loadString('assets/data/shop_info.json')) as Map;
     _services = serviceJson
         .map((item) => ServiceModel.fromMap(
             item['id'] as String, Map<String, dynamic>.from(item as Map)))
@@ -147,6 +150,7 @@ class MockSalonRepository implements SalonRepository {
         .map((item) =>
             TimeSlotModel.fromMap(Map<String, dynamic>.from(item as Map)))
         .toList();
+    _shopInfo = ShopInfoModel.fromMap(Map<String, dynamic>.from(shopJson));
   }
 
   @override
@@ -191,10 +195,10 @@ class MockSalonRepository implements SalonRepository {
   }
 
   @override
-  Future<ShopInfoModel> getShopInfo() async => const ShopInfoModel(
-      name: 'Barber Shop',
-      address: '123 Đường ABC, TP.HCM',
-      hotline: '0900000000');
+  Future<ShopInfoModel> getShopInfo() async {
+    await _load();
+    return _shopInfo!;
+  }
 
   @override
   Future<List<TimeSlotModel>> getTimeSlots() async {

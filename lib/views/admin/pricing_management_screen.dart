@@ -47,18 +47,30 @@ class _PricingManagementBody extends StatelessWidget {
                         fontSize: 11,
                         letterSpacing: 1.3)),
                 const SizedBox(height: 12),
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Expanded(
-                      child: SectionHeading(
-                          title: strings.t('adminTitle'),
-                          body: strings.t('adminBody'))),
-                  const SizedBox(width: 12),
-                  FilledButton.icon(
+                LayoutBuilder(builder: (context, constraints) {
+                  final compact = constraints.maxWidth < 560;
+                  final heading = SectionHeading(
+                      title: strings.t('adminTitle'),
+                      body: strings.t('adminBody'));
+                  final addButton = FilledButton.icon(
                     onPressed: () => _edit(context, model),
                     icon: const Icon(Icons.add_rounded),
                     label: Text(strings.t('addService')),
-                  ),
-                ]),
+                  );
+                  return compact
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [heading, const SizedBox(height: 12), addButton],
+                        )
+                      : Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(child: heading),
+                            const SizedBox(width: 12),
+                            addButton,
+                          ],
+                        );
+                }),
                 const SizedBox(height: 24),
                 if (wide)
                   _DesktopServiceTable(
@@ -213,7 +225,7 @@ class _PricingManagementBody extends StatelessWidget {
       category: category,
       durationMinutes: int.parse(duration),
       price: int.parse(price),
-      imageUrl: service?.imageUrl ?? 'assets/figma/asset2.png',
+      imageUrl: service?.imageUrl ?? '',
       isActive: service?.isActive ?? true,
     );
     await model.save(updated);

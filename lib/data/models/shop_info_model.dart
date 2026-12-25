@@ -2,6 +2,7 @@
 // Trường: name, address, hotline, openTime, closeTime, closedDates.
 class ShopInfoModel {
   final String name, address, hotline, openTime, closeTime;
+  final String heroImageUrl;
   final List<String> closedDates; // 'yyyy-MM-dd'
 
   const ShopInfoModel({
@@ -11,6 +12,7 @@ class ShopInfoModel {
     this.openTime = '09:00',
     this.closeTime = '19:00',
     this.closedDates = const [],
+    this.heroImageUrl = '',
   });
 
   factory ShopInfoModel.fromMap(Map<String, dynamic> m) => ShopInfoModel(
@@ -20,6 +22,7 @@ class ShopInfoModel {
         openTime: m['openTime'] ?? '09:00',
         closeTime: m['closeTime'] ?? '19:00',
         closedDates: List<String>.from(m['closedDates'] ?? const []),
+        heroImageUrl: m['heroImageUrl'] ?? '',
       );
 
   Map<String, dynamic> toMap() => {
@@ -29,5 +32,6 @@ class ShopInfoModel {
         'openTime': openTime,
         'closeTime': closeTime,
         'closedDates': closedDates,
+        'heroImageUrl': heroImageUrl,
       };
 }

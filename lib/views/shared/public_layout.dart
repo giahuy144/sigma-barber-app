@@ -5,6 +5,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/localization/app_strings.dart';
 import '../../core/theme/app_tokens.dart';
 import '../../view_models/auth_viewmodel.dart';
+import 'local_asset_image.dart';
 
 class PublicLayout extends StatelessWidget {
   const PublicLayout({
@@ -24,6 +25,17 @@ class PublicLayout extends StatelessWidget {
         body: Column(
           children: [
             _SiteHeader(currentRoute: currentRoute),
+            Container(
+              width: double.infinity,
+              color: AppColors.soft,
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Center(
+                child: Text(
+                  AppStrings.of(context).t('sampleDataNotice'),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 11),
+                ),
+              ),
+            ),
             Expanded(
               child: child,
             ),
@@ -41,7 +53,8 @@ class _SiteHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final user = context.watch<AuthViewModel>().user;
-    final wide = MediaQuery.sizeOf(context).width >= AppTokens.mobileBreakpoint;
+    final wide = MediaQuery.sizeOf(context).width >=
+        AppTokens.desktopNavigationBreakpoint;
     final links = <(String, String)>[
       (strings.t('navHome'), '/'),
       (strings.t('navServices'), '/services'),
@@ -298,8 +311,7 @@ class _ServiceTileState extends State<ServiceTile> {
         child: InkWell(
           onTap: widget.onTap,
           borderRadius: BorderRadius.circular(AppTokens.cardRadius),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 160),
+          child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: _hovered ? AppColors.soft : AppColors.canvas,
@@ -310,10 +322,12 @@ class _ServiceTileState extends State<ServiceTile> {
             child: Row(
               children: [
                 if (widget.imagePath != null)
-                  ClipRRect(
+                  LocalAssetImage(
+                    imagePath: widget.imagePath,
+                    width: 64,
+                    height: 64,
+                    fallbackIcon: Icons.content_cut_rounded,
                     borderRadius: BorderRadius.circular(10),
-                    child: Image.asset(widget.imagePath!,
-                        width: 64, height: 64, fit: BoxFit.cover),
                   )
                 else
                   Container(
