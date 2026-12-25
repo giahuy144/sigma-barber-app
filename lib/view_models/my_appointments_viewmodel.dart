@@ -1,1 +1,44 @@
-// TODO (TV4): Kế thừa ChangeNotifier - Lịch hẹn của khách đang đăng nhập.
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../data/models/appointment_model.dart';
+import '../data/repositories/appointment_repository.dart';
+
+class MyAppointmentsViewModel extends ChangeNotifier {
+  MyAppointmentsViewModel(this._repository);
+  final AppointmentRepository _repository;
+  StreamSubscription<List<AppointmentModel>>? _subscription;
+  List<AppointmentModel> appointments = const [];
+  bool isLoading = false;
+  String? error;
+
+  void watch(String uid) {
+    isLoading = true;
+    error = null;
+    _subscription?.cancel();
+    _subscription = _repository.watchMyAppointments(uid).listen((items) {
+      appointments = items;
+      isLoading = false;
+      notifyListeners();
+    }, onError: (Object exception) {
+      error = exception.toString();
+      isLoading = false;
+      notifyListeners();
+    });
+  }
+
+  Future<void> cancel(AppointmentModel appointment) async {
+    await _repository.cancelByCustomer(appointment);
+  }
+
+  Future<void> reschedule(
+          AppointmentModel appointment, String date, String time) =>
+      _repository.reschedule(appointment, date, time);
+
+  @override
+  void dispose() {
+    _subscription?.cancel();
+    super.dispose();
+  }
+}
