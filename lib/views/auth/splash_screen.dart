@@ -2,32 +2,16 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/localization/app_strings.dart';
 import '../../view_models/auth_viewmodel.dart';
+import '../admin/pricing_management_screen.dart';
 import '../home/main_navigation.dart';
 import 'login_screen.dart';
 
 /// Màn hình đích theo phiên đăng nhập và vai trò.
 Widget homeFor(AuthViewModel auth) {
   if (auth.user == null) return const LoginScreen();
-  if (auth.isAdmin) {
-    // TODO: thay bằng AdminDashboardScreen của TV4
-    return Scaffold(
-      appBar: AppBar(title: const Text('Trang Admin')),
-      body: Builder(
-        builder: (context) => Center(
-          child: TextButton(
-            onPressed: () async {
-              await auth.signOut();
-              if (!context.mounted) return;
-              Navigator.pushReplacement(context,
-                  MaterialPageRoute(builder: (_) => const LoginScreen()));
-            },
-            child: const Text('Đăng xuất'),
-          ),
-        ),
-      ),
-    );
-  }
+  if (auth.isAdmin) return const PricingManagementScreen();
   return const MainNavigation();
 }
 
@@ -55,17 +39,17 @@ class _SplashScreenState extends State<SplashScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => const Scaffold(
+  Widget build(BuildContext context) => Scaffold(
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.content_cut, size: 80, color: AppColors.brand),
-              SizedBox(height: 16),
-              Text('BARBER SHOP',
-                  style: TextStyle(fontSize: 24, color: AppColors.brand)),
-              SizedBox(height: 32),
-              CircularProgressIndicator(),
+              const SizedBox(height: 16),
+              Text(AppStrings.of(context).t('brand'),
+                  style: const TextStyle(fontSize: 24, color: AppColors.brand)),
+              const SizedBox(height: 32),
+              const CircularProgressIndicator(),
             ],
           ),
         ),
