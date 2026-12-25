@@ -1,28 +1,32 @@
-// TODO (TV1): Thông tin cá nhân & Đăng xuất.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
+import '../../core/constants/app_colors.dart';
+import '../../core/localization/app_strings.dart';
 import '../../view_models/auth_viewmodel.dart';
-import 'login_screen.dart';
-import 'register_screen.dart' show phoneRegex;
+import '../shared/public_layout.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
-
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final _form = GlobalKey<FormState>();
-  late final TextEditingController _name;
-  late final TextEditingController _phone;
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _phone = TextEditingController();
+  bool _initialized = false;
 
   @override
-  void initState() {
-    super.initState();
-    final user = context.read<AuthViewModel>().user;
-    _name = TextEditingController(text: user?.fullName);
-    _phone = TextEditingController(text: user?.phone);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_initialized) {
+      final user = context.read<AuthViewModel>().user;
+      _name.text = user?.fullName ?? '';
+      _phone.text = user?.phone ?? '';
+      _initialized = true;
+    }
   }
 
   @override
@@ -32,58 +36,111 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.dispose();
   }
 
-  Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
-    final auth = context.read<AuthViewModel>();
-    final ok = await auth.updateProfile(_name.text.trim(), _phone.text.trim());
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(ok ? 'Đã lưu' : auth.error!)));
-  }
-
-  Future<void> _logout() async {
-    await context.read<AuthViewModel>().signOut();
-    if (!mounted) return;
-    Navigator.pushAndRemoveUntil(context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
-  }
-
   @override
   Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
     final auth = context.watch<AuthViewModel>();
-    return Scaffold(
-      appBar: AppBar(title: const Text('Hồ sơ cá nhân')),
-      body: Form(
-        key: _form,
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            const CircleAvatar(radius: 40, child: Icon(Icons.person, size: 48)),
-            const SizedBox(height: 8),
-            Center(child: Text(auth.user?.email ?? '')),
-            const SizedBox(height: 24),
-            TextFormField(
-              controller: _name,
-              decoration: const InputDecoration(labelText: 'Họ tên'),
-              validator: (v) => (v ?? '').trim().isEmpty ? 'Nhập họ tên' : null,
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _phone,
-              keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'Số điện thoại'),
-              validator: (v) => phoneRegex.hasMatch((v ?? '').trim())
-                  ? null
-                  : 'SĐT không hợp lệ',
-            ),
-            const SizedBox(height: 24),
-            ElevatedButton(
-                onPressed: auth.isLoading ? null : _save,
-                child: const Text('Lưu thay đổi')),
-            TextButton(onPressed: _logout, child: const Text('Đăng xuất')),
-          ],
-        ),
-      ),
+    final user = auth.user;
+    return PublicLayout(
+      currentRoute: '/profile',
+      child: ListView(children: [
+        SiteContent(
+            child: Center(
+                child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            SectionHeading(title: strings.t('navAccount')),
+            const SizedBox(height: 20),
+            if (user == null)
+              Center(
+                  child: Column(children: [
+                const Icon(Icons.account_circle_outlined,
+                    size: 48, color: AppColors.brand),
+                const SizedBox(height: 12),
+                Text(strings.t('loginBody')),
+                const SizedBox(height: 12),
+                FilledButton(
+                    onPressed: () => Navigator.of(context).pushNamed('/login'),
+                    child: Text(strings.t('navLogin'))),
+              ]))
+            else ...[
+              Form(
+                  key: _formKey,
+                  child: Column(children: [
+                    TextFormField(
+                      controller: _name,
+                      decoration:
+                          InputDecoration(labelText: strings.t('fullName')),
+                      validator: (value) => value?.trim().isNotEmpty == true
+                          ? null
+                          : strings.t('required'),
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _phone,
+                      keyboardType: TextInputType.phone,
+                      decoration:
+                          InputDecoration(labelText: strings.t('phone')),
+                      validator: (value) =>
+                          RegExp(r'^0\d{9}$').hasMatch(value?.trim() ?? '')
+                              ? null
+                              : strings.t('invalidPhone'),
+                    ),
+                    const SizedBox(height: 14),
+                    Align(
+                        alignment: Alignment.centerRight,
+                        child: FilledButton(
+                          onPressed: auth.isLoading
+                              ? null
+                              : () async {
+                                  if (!_formKey.currentState!.validate())
+                                    return;
+                                  final saved = await auth.updateProfile(
+                                      _name.text.trim(), _phone.text.trim());
+                                  if (!context.mounted) return;
+                                  ScaffoldMessenger.of(context)
+                                      .showSnackBar(SnackBar(
+                                    content: Text(saved
+                                        ? strings.t('saveChanges')
+                                        : strings.t('errorGeneric')),
+                                  ));
+                                },
+                          child: Text(strings.t('saveChanges')),
+                        )),
+                  ])),
+              const SizedBox(height: 24),
+              ...[
+                (
+                  strings.t('appointmentsTitle'),
+                  Icons.calendar_month_outlined,
+                  '/appointments'
+                ),
+                (strings.t('priceTitle'), Icons.sell_outlined, '/pricing'),
+              ].map((entry) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(entry.$2, color: AppColors.brand),
+                    title: Text(entry.$1),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).pushNamed(entry.$3),
+                  )),
+              const SizedBox(height: 12),
+              TextButton.icon(
+                onPressed: auth.isLoading
+                    ? null
+                    : () async {
+                        await auth.signOut();
+                        if (context.mounted)
+                          Navigator.of(context)
+                              .pushNamedAndRemoveUntil('/', (route) => false);
+                      },
+                icon: const Icon(Icons.logout_rounded),
+                label: Text(strings.t('signOut')),
+              ),
+            ],
+          ]),
+        ))),
+      ]),
     );
   }
 }
