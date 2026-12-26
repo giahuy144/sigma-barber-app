@@ -26,6 +26,8 @@ class _PricingManagementBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     return PublicLayout(
+      admin: true,
+      currentRoute: '/admin/pricing',
       showFooter: false,
       child: Consumer<AdminViewModel>(builder: (context, model, _) {
         if (model.isLoading && model.services.isEmpty) {

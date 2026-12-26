@@ -1,0 +1,56 @@
+[
+  {
+    "id": "sp-clay",
+    "name": "Sáp vuốt tóc Matte Clay",
+    "description": "Giữ nếp tự nhiên, khô thoáng, phù hợp với tóc ngắn và tóc uốn nhẹ.",
+    "category": "Tạo kiểu",
+    "price": 220000,
+    "imageUrl": "",
+    "isActive": true
+  },
+  {
+    "id": "sp-wax",
+    "name": "Sáp ong tạo nếp",
+    "description": "Độ bám trung bình, dễ tạo lại nếp tóc trong ngày.",
+    "category": "Tạo kiểu",
+    "price": 260000,
+    "imageUrl": "",
+    "isActive": true
+  },
+  {
+    "id": "sp-shampoo",
+    "name": "Dầu gội bưởi than hoạt tính",
+    "description": "Làm sạch sâu da đầu, giảm dầu thừa cho tóc dầu.",
+    "category": "Chăm sóc tóc",
+    "price": 280000,
+    "imageUrl": "",
+    "isActive": true
+  },
+  {
+    "id": "sp-conditioner",
+    "name": "Dầu xả bạc hà",
+    "description": "Làm mềm tóc, mang lại cảm giác mát nhẹ sau khi gội.",
+    "category": "Chăm sóc tóc",
+    "price": 240000,
+    "imageUrl": "",
+    "isActive": true
+  },
+  {
+    "id": "sp-beard",
+    "name": "Dầu dưỡng râu",
+    "description": "Nuôi dưỡng râu mềm mượt, giảm ngứa và tạo hương gỗ nhẹ.",
+    "category": "Chăm sóc râu",
+    "price": 190000,
+    "imageUrl": "",
+    "isActive": true
+  },
+  {
+    "id": "sp-comb",
+    "name": "Lược gỗ chải tóc",
+    "description": "Răng lược thưa, hạn chế rụng và tạo nếp tóc tự nhiên.",
+    "category": "Phụ kiện",
+    "price": 120000,
+    "imageUrl": "",
+    "isActive": true
+  }
+]

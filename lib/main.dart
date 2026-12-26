@@ -12,6 +12,8 @@ import 'data/repositories/mock/mock_repositories.dart';
 import 'data/repositories/salon_repository.dart';
 import 'view_models/auth_viewmodel.dart';
 import 'views/admin/admin_dashboard_screen.dart';
+import 'views/admin/pricing_management_screen.dart';
+import 'views/admin/products_management_screen.dart';
 import 'views/admin/scan_screen.dart';
 import 'views/auth/login_screen.dart';
 import 'views/auth/profile_screen.dart';
@@ -30,7 +32,8 @@ Future<void> main() async {
   runApp(MultiProvider(
     providers: [
       Provider<AuthRepository>(create: (_) => MockAuthRepository()),
-      Provider<SalonRepository>(create: (_) => MockSalonRepository()),
+      ChangeNotifierProvider<SalonRepository>(
+          create: (_) => MockSalonRepository()),
       Provider<BookingRepository>(create: (_) => MockBookingRepository(store)),
       Provider<AppointmentRepository>(
           create: (_) => MockAppointmentRepository(store)),
@@ -48,7 +51,7 @@ class BarberApp extends StatelessWidget {
   Widget build(BuildContext context) => MaterialApp(
         title: 'Sigma',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark,
+        theme: AppTheme.light,
         locale: const Locale('vi'),
         supportedLocales: const [Locale('vi')],
         localizationsDelegates: const [
@@ -80,6 +83,7 @@ class BarberApp extends StatelessWidget {
           '/appointments': (_) => const MyAppointmentsScreen(),
           '/services': (_) => const ServiceListingScreen(),
           '/pricing': (_) => const PricingScreen(),
+          '/products': (_) => const ProductsScreen(),
           '/payment-qr': (routeContext) {
             final auth = routeContext.read<AuthViewModel>();
             if (auth.user == null) return const LoginScreen();
@@ -92,6 +96,18 @@ class BarberApp extends StatelessWidget {
             final auth = routeContext.read<AuthViewModel>();
             return auth.isAdmin
                 ? const AdminDashboardScreen()
+                : const LoginScreen();
+          },
+          '/admin/pricing': (routeContext) {
+            final auth = routeContext.read<AuthViewModel>();
+            return auth.isAdmin
+                ? const PricingManagementScreen()
+                : const LoginScreen();
+          },
+          '/admin/products': (routeContext) {
+            final auth = routeContext.read<AuthViewModel>();
+            return auth.isAdmin
+                ? const ProductsManagementScreen()
                 : const LoginScreen();
           },
           '/admin/scan': (routeContext) {

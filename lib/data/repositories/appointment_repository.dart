@@ -14,6 +14,12 @@ abstract class AppointmentRepository {
   Future<void> markNoShow(String id);
   Future<void> markRefunded(String id);
 
+  /// Thêm mới (id rỗng) hoặc cập nhật lịch hẹn do quản trị viên tạo/sửa.
+  Future<AppointmentModel> saveAppointment(AppointmentModel appointment);
+
+  /// Xoá hẳn một lịch hẹn khỏi hệ thống và giải phóng khung giờ đã giữ.
+  Future<void> deleteAppointment(String id);
+
   /// Ngày dạng 'yyyy-MM-dd', tính cả hai đầu.
   Future<int> getRevenue(String fromDate, String toDate);
 }

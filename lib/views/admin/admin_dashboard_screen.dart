@@ -4,9 +4,16 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/format_utils.dart';
 import '../../data/models/appointment_model.dart';
+import '../../data/models/barber_model.dart';
+import '../../data/models/service_model.dart';
+import '../../data/models/time_slot_model.dart';
 import '../../data/repositories/appointment_repository.dart';
+import '../../data/repositories/salon_repository.dart';
 import '../../view_models/admin_viewmodel.dart';
 import '../../view_models/auth_viewmodel.dart';
+import 'appointment_form_dialog.dart';
+import 'products_management_screen.dart';
+import 'pricing_management_screen.dart';
 import 'scan_screen.dart';
 
 /// Màn hình Quản trị Barber (TV4): thống kê doanh thu, tìm kiếm / quét QR mã
@@ -80,6 +87,94 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     _showSnack('Đã quét mã: $cleaned');
   }
 
+  Future<void> _openAppointmentForm([AppointmentModel? existing]) async {
+    final salon = context.read<SalonRepository>();
+    List<ServiceModel> services;
+    List<BarberModel> barbers;
+    List<TimeSlotModel> slots;
+    try {
+      services = await salon.getServices();
+      barbers = await salon.getBarbers();
+      slots = await salon.getTimeSlots();
+    } catch (_) {
+      if (mounted) {
+        _showSnack('Không tải được dữ liệu dịch vụ / thợ. Vui lòng thử lại.');
+      }
+      return;
+    }
+    if (!mounted) return;
+    final result = await showDialog<AppointmentModel>(
+      context: context,
+      builder: (_) => AppointmentFormDialog(
+        services: existing == null
+            ? services
+            : _withExistingServices(services, existing),
+        barbers: barbers,
+        timeSlots: slots,
+        appointment: existing,
+      ),
+    );
+    if (result == null || !mounted) return;
+    final ok = await _vm.saveAppointment(result);
+    if (!mounted) return;
+    _showSnack(ok
+        ? (existing == null
+            ? 'Đã thêm lịch ${result.bookingCode}.'
+            : 'Đã cập nhật lịch ${result.bookingCode}.')
+        : (_vm.error ?? 'Không lưu được lịch hẹn. Vui lòng thử lại.'));
+  }
+
+  /// Giữ lại dịch vụ đã đặt kể cả khi quản trị viên đã ẩn/xoá khỏi bảng giá.
+  List<ServiceModel> _withExistingServices(
+      List<ServiceModel> services, AppointmentModel existing) {
+    final result = List<ServiceModel>.of(services);
+    for (final item in existing.items) {
+      final id = (item['serviceId'] ?? '').toString();
+      if (id.isEmpty || result.any((s) => s.id == id)) continue;
+      result.add(ServiceModel(
+        id: id,
+        name: (item['name'] ?? id).toString(),
+        description: '',
+        category: '',
+        durationMinutes: (item['durationMinutes'] is num)
+            ? (item['durationMinutes'] as num).toInt()
+            : 0,
+        price: (item['price'] is num) ? (item['price'] as num).toInt() : 0,
+      ));
+    }
+    return result;
+  }
+
+  Future<void> _deleteAppointment(AppointmentModel appointment) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        title: const Text('Xoá lịch hẹn?'),
+        content: Text(
+          'Lịch ${appointment.bookingCode} của ${appointment.customerName} sẽ bị xoá vĩnh viễn và khung giờ được giải phóng.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Huỷ'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Xoá lịch'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final ok = await _vm.deleteAppointment(appointment.id);
+    if (!mounted) return;
+    _showSnack(ok
+        ? 'Đã xoá lịch ${appointment.bookingCode}.'
+        : (_vm.error ?? 'Không xoá được lịch hẹn. Vui lòng thử lại.'));
+  }
+
   Future<void> _logout() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -112,14 +207,39 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Quản trị Barber'),
+        title: const Text('Quản trị Sigma'),
         actions: [
+          IconButton(
+            tooltip: 'Quản lý bảng giá dịch vụ',
+            icon: const Icon(Icons.receipt_long_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const PricingManagementScreen()),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Quản lý sản phẩm',
+            icon: const Icon(Icons.inventory_2_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                  builder: (_) => const ProductsManagementScreen()),
+            ),
+          ),
+          IconButton(
+            tooltip: 'Quét mã QR',
+            icon: const Icon(Icons.qr_code_scanner_rounded),
+            onPressed: _openScanner,
+          ),
           IconButton(
             tooltip: 'Đăng xuất',
             icon: const Icon(Icons.logout_rounded),
             onPressed: _logout,
           ),
         ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _openAppointmentForm(),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Thêm lịch hẹn'),
       ),
       body: AnimatedBuilder(
         animation: _vm,
@@ -223,6 +343,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         () => _vm.markRefunded(appointment.id),
                         'Đã xác nhận hoàn tiền cho lịch ${appointment.bookingCode}.',
                       ),
+                      onEdit: () => _openAppointmentForm(appointment),
+                      onDelete: () => _deleteAppointment(appointment),
                     ),
                   ),
               ],
@@ -259,7 +381,7 @@ class _RevenueCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF2B2617), AppColors.surface],
+          colors: [AppColors.sand, AppColors.surface],
         ),
         border: Border.all(color: AppColors.brand.withValues(alpha: 0.35)),
       ),
@@ -599,6 +721,8 @@ class _AppointmentCard extends StatelessWidget {
     required this.onComplete,
     required this.onNoShow,
     required this.onMarkRefunded,
+    required this.onEdit,
+    required this.onDelete,
   });
 
   final AppointmentModel appointment;
@@ -608,6 +732,8 @@ class _AppointmentCard extends StatelessWidget {
   final VoidCallback onComplete;
   final VoidCallback onNoShow;
   final VoidCallback onMarkRefunded;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -780,8 +906,35 @@ class _AppointmentCard extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 4),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton.icon(
+                onPressed: busy ? null : onEdit,
+                icon: const Icon(Icons.edit_outlined, size: 17),
+                label: const Text('Sửa'),
+                style: TextButton.styleFrom(
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+              TextButton.icon(
+                onPressed: busy ? null : onDelete,
+                icon: const Icon(Icons.delete_outline, size: 17),
+                label: const Text('Xoá'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.error,
+                  minimumSize: const Size(0, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
+              ),
+            ],
+          ),
           if (cancelReason.isNotEmpty) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 4),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

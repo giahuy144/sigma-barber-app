@@ -1,8 +1,8 @@
 [
   {"id":"svc-cut","name":"Cắt tóc nam","price":180000,"durationMinutes":45,"imageUrl":"assets/images/barbershop-cut.jpg","description":"Cắt và tạo kiểu gọn gàng theo gương mặt.","category":"Cắt","isActive":true},
-  {"id":"svc-perm","name":"Uốn tạo kiểu","price":420000,"durationMinutes":90,"imageUrl":"","description":"Tạo nếp tóc tự nhiên, dễ chăm sóc.","category":"Uốn","isActive":true},
-  {"id":"svc-color","name":"Nhuộm tóc","price":450000,"durationMinutes":90,"imageUrl":"","description":"Tư vấn màu phù hợp với phong cách của bạn.","category":"Nhuộm","isActive":true},
-  {"id":"svc-wash","name":"Gội đầu dưỡng sinh","price":140000,"durationMinutes":30,"imageUrl":"","description":"Thư giãn da đầu cùng liệu trình chăm sóc.","category":"Gội & chăm sóc","isActive":true},
+  {"id":"svc-perm","name":"Uốn tạo kiểu","price":420000,"durationMinutes":90,"imageUrl":"assets/images/hairstyle-profile.jpg","description":"Tạo nếp tóc tự nhiên, dễ chăm sóc.","category":"Uốn","isActive":true},
+  {"id":"svc-color","name":"Nhuộm tóc","price":450000,"durationMinutes":90,"imageUrl":"assets/images/hairstyle-profile.jpg","description":"Tư vấn màu phù hợp với phong cách của bạn.","category":"Nhuộm","isActive":true},
+  {"id":"svc-wash","name":"Gội đầu dưỡng sinh","price":140000,"durationMinutes":30,"imageUrl":"assets/images/hairstyle-profile.jpg","description":"Thư giãn da đầu cùng liệu trình chăm sóc.","category":"Gội & chăm sóc","isActive":true},
   {"id":"svc-combo","name":"Combo cắt & gội","price":290000,"durationMinutes":65,"imageUrl":"assets/images/barbershop-cut.jpg","description":"Cắt tóc nam kết hợp gội dưỡng sinh.","category":"Combo","isActive":true},
-  {"id":"svc-scalp","name":"Chăm sóc da đầu","price":150000,"durationMinutes":30,"imageUrl":"","description":"Làm sạch và chăm sóc da đầu.","category":"Gội & chăm sóc","isActive":true}
+  {"id":"svc-scalp","name":"Chăm sóc da đầu","price":150000,"durationMinutes":30,"imageUrl":"assets/images/hairstyle-profile.jpg","description":"Làm sạch và chăm sóc da đầu.","category":"Gội & chăm sóc","isActive":true}
 ]

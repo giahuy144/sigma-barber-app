@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/utils/format_utils.dart';
 import '../data/models/appointment_model.dart';
+import '../data/models/product_model.dart';
 import '../data/models/service_model.dart';
 import '../data/repositories/appointment_repository.dart';
 import '../data/repositories/salon_repository.dart';
@@ -90,8 +91,9 @@ class AdminViewModel extends ChangeNotifier {
   String? revenueError;
   int _revenueRequestId = 0;
 
-  // --- Dữ liệu bảng giá cũ (tương thích PricingManagementScreen) -----------
+  // --- Dữ liệu bảng giá & sản phẩm (PricingManagementScreen / Products) ----
   List<ServiceModel> services = const [];
+  List<ProductModel> products = const [];
 
   bool get isReady => _appointments != null;
 
@@ -358,7 +360,59 @@ class AdminViewModel extends ChangeNotifier {
       exception.toString().replaceFirst('Exception: ', '');
 
   // ---------------------------------------------------------------------------
-  // Tương thích bảng giá cũ (PricingManagementScreen - ngoài luồng V6)
+  // Quản trị lịch hẹn: thêm / sửa / xoá
+  // ---------------------------------------------------------------------------
+
+  /// Lưu lịch hẹn do quản trị viên tạo hoặc chỉnh sửa.
+  Future<bool> saveAppointment(AppointmentModel appointment) async {
+    final repo = _appointments;
+    if (repo == null) {
+      error = 'Chưa cấu hình bộ lưu trữ lịch hẹn.';
+      notifyListeners();
+      return false;
+    }
+    error = null;
+    notifyListeners();
+    try {
+      await repo.saveAppointment(appointment);
+      await loadRevenue();
+      return true;
+    } catch (exception) {
+      error = _cleanError(exception);
+      return false;
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  /// Xoá lịch hẹn (đã hỏi xác nhận ở màn hình).
+  Future<bool> deleteAppointment(String id) async {
+    final repo = _appointments;
+    if (repo == null) {
+      error = 'Chưa cấu hình bộ lưu trữ lịch hẹn.';
+      notifyListeners();
+      return false;
+    }
+    error = null;
+    busyAppointmentId = id;
+    busyAction = 'delete';
+    notifyListeners();
+    try {
+      await repo.deleteAppointment(id);
+      return true;
+    } catch (exception) {
+      error = _cleanError(exception);
+      return false;
+    } finally {
+      busyAppointmentId = null;
+      busyAction = null;
+      notifyListeners();
+      await loadRevenue();
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Quản trị bảng giá & sản phẩm
   // ---------------------------------------------------------------------------
 
   Future<void> load() async {
@@ -368,7 +422,12 @@ class AdminViewModel extends ChangeNotifier {
     error = null;
     notifyListeners();
     try {
-      services = await salon.getAllServices();
+      final results = await Future.wait([
+        salon.getAllServices(),
+        salon.getAllProducts(),
+      ]);
+      services = results[0] as List<ServiceModel>;
+      products = results[1] as List<ProductModel>;
     } catch (exception) {
       error = _cleanError(exception);
     } finally {
@@ -376,6 +435,37 @@ class AdminViewModel extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<bool> saveProduct(ProductModel product) async {
+    final salon = _salon;
+    if (salon == null) return false;
+    try {
+      await salon.saveProduct(product);
+      await load();
+      return true;
+    } catch (exception) {
+      error = _cleanError(exception);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> removeProduct(ProductModel product) async {
+    final salon = _salon;
+    if (salon == null) return false;
+    try {
+      await salon.deleteProduct(product.id);
+      await load();
+      return true;
+    } catch (exception) {
+      error = _cleanError(exception);
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> toggleProduct(ProductModel product) =>
+      saveProduct(product.copyWith(isActive: !product.isActive));
 
   Future<void> save(ServiceModel service) async {
     final salon = _salon;

@@ -1,47 +1,47 @@
 import 'package:flutter/material.dart';
 
-/// Bảng màu V6 — nền đen, thẻ xám tối, nhấn vàng đồng.
+/// Bảng màu lấy từ Figma `sigma-barber` (nền sáng, tông nâu ấm).
+///
+/// Các tên cũ (`background`, `surface`, `onBrand`...) vẫn được giữ để những
+/// màn hình hiện có dùng chung một nguồn màu duy nhất.
 class AppColors {
-  /// Nền chính `#121212`.
-  static const background = Color(0xFF121212);
+  /// Nền trắng tinh — dùng cho thẻ, header, biểu mẫu.
+  static const canvas = Color(0xFFFFFFFF);
 
-  /// Nền thẻ / surface `#1E1E1E`.
-  static const surface = Color(0xFF1E1E1E);
+  /// Nền trang hơi ấm `#F7F5F2` (Figma "soft").
+  static const soft = Color(0xFFF7F5F2);
 
-  /// Nền phụ nhạt hơn surface một chút (ô nhập đang chọn, chip disabled...).
-  static const surfaceAlt = Color(0xFF2A2A2A);
+  /// Nền chính của các màn hình ứng dụng (trùng tông nền trang Figma).
+  static const background = soft;
 
-  /// Màu nhấn vàng đồng `#D4AF37`.
-  static const brand = Color(0xFFD4AF37);
-  static const brandDark = Color(0xFFB08D26);
+  /// Nền bề mặt thẻ / dialog.
+  static const surface = canvas;
 
-  /// Màu chữ đặt trên nền vàng đồng.
-  static const onBrand = Color(0xFF121212);
+  /// Nền phụ cho ô nhập, trạng thái hover, chip chưa chọn.
+  static const surfaceAlt = Color(0xFFF4F0EC);
 
-  /// Chữ sáng trên nền tối.
-  static const ink = Color(0xFFF5F5F5);
+  /// Tông be đậm `#EFE5DB` (nhãn, dải nhấn nhẹ).
+  static const sand = Color(0xFFEFE5DB);
 
-  /// Chữ phụ / mô tả.
-  static const muted = Color(0xFFA3A3A3);
+  /// Màu thương hiệu nâu `#725744`.
+  static const brand = Color(0xFF725744);
+  static const brandDark = Color(0xFF594332);
+  static const onBrand = Colors.white;
 
-  /// Đường viền / divider.
-  static const line = Color(0xFF2E2E2E);
+  /// Chữ chính `#1F1F1F`.
+  static const ink = Color(0xFF1F1F1F);
 
-  /// Trạng thái thành công / lỗi.
-  static const success = Color(0xFF4CAF50);
-  static const error = Color(0xFFE57373);
+  /// Chữ phụ / mô tả `#7A746E`.
+  static const muted = Color(0xFF7A746E);
 
-  // ---------------------------------------------------------------------------
-  // Tên cũ đang được các màn hình TV2/TV3/TV4 sử dụng — giữ nguyên tên để
-  // không phải sửa các file ngoài phạm vi TV1, nhưng trỏ về palette tối V6.
-  // ---------------------------------------------------------------------------
+  /// Đường viền / chia cách `#EAE4DE`.
+  static const line = Color(0xFFEAE4DE);
 
-  /// Tương đương [background] (nền chính).
-  static const canvas = background;
+  /// Trạng thái thành công / cảnh báo / lỗi.
+  static const success = Color(0xFF39735A);
+  static const warning = Color(0xFFB7791F);
+  static const error = Color(0xFFB44336);
 
-  /// Nền phụ / card tối (tương đương [surface]).
-  static const soft = surface;
-
-  /// Nền nhấn nhẹ pha vàng đồng (chip/nhãn đang chọn).
-  static const sand = Color(0xFF2B2617);
+  /// Màu nhấn nhẹ cho trạng thái đang chờ (tông nâu vàng).
+  static const pending = Color(0xFF9A6B2F);
 }

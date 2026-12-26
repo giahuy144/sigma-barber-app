@@ -201,9 +201,9 @@ class _HeroBanner extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF2B2617), AppColors.surface],
+          colors: [AppColors.sand, AppColors.surface],
         ),
-        border: Border.all(color: const Color(0xFF3B3320)),
+        border: Border.all(color: AppColors.line),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(

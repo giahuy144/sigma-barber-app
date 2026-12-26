@@ -2,11 +2,13 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 
 import '../../models/appointment_model.dart';
 import '../../models/barber_model.dart';
 import '../../models/hairstyle_model.dart';
+import '../../models/product_model.dart';
 import '../../models/service_model.dart';
 import '../../models/shop_info_model.dart';
 import '../../models/slot_model.dart';
@@ -111,8 +113,9 @@ class MockAuthRepository implements AuthRepository {
   Future<void> signOut() async => _current = null;
 }
 
-class MockSalonRepository implements SalonRepository {
+class MockSalonRepository extends SalonRepository {
   List<ServiceModel>? _services;
+  List<ProductModel>? _products;
   List<BarberModel>? _barbers;
   List<HairstyleModel>? _hairstyles;
   List<TimeSlotModel>? _timeSlots;
@@ -122,6 +125,9 @@ class MockSalonRepository implements SalonRepository {
     if (_services != null) return;
     final serviceJson =
         jsonDecode(await rootBundle.loadString('assets/data/services.json'))
+            as List;
+    final productJson =
+        jsonDecode(await rootBundle.loadString('assets/data/products.json'))
             as List;
     final barberJson =
         jsonDecode(await rootBundle.loadString('assets/data/barbers.json'))
@@ -136,6 +142,10 @@ class MockSalonRepository implements SalonRepository {
         await rootBundle.loadString('assets/data/shop_info.json')) as Map;
     _services = serviceJson
         .map((item) => ServiceModel.fromMap(
+            item['id'] as String, Map<String, dynamic>.from(item as Map)))
+        .toList();
+    _products = productJson
+        .map((item) => ProductModel.fromMap(
             item['id'] as String, Map<String, dynamic>.from(item as Map)))
         .toList();
     _barbers = barberJson
@@ -174,12 +184,45 @@ class MockSalonRepository implements SalonRepository {
     } else {
       _services![index] = service;
     }
+    notifyListeners();
   }
 
   @override
   Future<void> deleteService(String id) async {
     await _load();
     _services!.removeWhere((service) => service.id == id);
+    notifyListeners();
+  }
+
+  @override
+  Future<List<ProductModel>> getProducts() async {
+    await _load();
+    return _products!.where((product) => product.isActive).toList();
+  }
+
+  @override
+  Future<List<ProductModel>> getAllProducts() async {
+    await _load();
+    return List.unmodifiable(_products!);
+  }
+
+  @override
+  Future<void> saveProduct(ProductModel product) async {
+    await _load();
+    final index = _products!.indexWhere((item) => item.id == product.id);
+    if (index < 0) {
+      _products!.add(product);
+    } else {
+      _products![index] = product;
+    }
+    notifyListeners();
+  }
+
+  @override
+  Future<void> deleteProduct(String id) async {
+    await _load();
+    _products!.removeWhere((product) => product.id == id);
+    notifyListeners();
   }
 
   @override
@@ -352,6 +395,64 @@ class MockAppointmentRepository implements AppointmentRepository {
   @override
   Future<void> markRefunded(String id) async =>
       store.update(id, (a) => a.copyWith(refundStatus: 'refunded'));
+
+  @override
+  Future<AppointmentModel> saveAppointment(
+      AppointmentModel appointment) async {
+    final id =
+        appointment.id.isNotEmpty ? appointment.id : store.newId();
+    final now = DateTime.now();
+    final slotId =
+        '${appointment.barberId}_${appointment.date}_${appointment.timeSlot.replaceAll(':', '')}';
+    final existing = store.appointments[id];
+    final occupiesSlot = appointment.status != 'cancelled' &&
+        appointment.status != 'no_show' &&
+        appointment.barberId.isNotEmpty &&
+        appointment.date.isNotEmpty &&
+        appointment.timeSlot.isNotEmpty;
+    if (occupiesSlot) {
+      final current = store.slots[slotId];
+      if (current != null && current.appointmentId != id) {
+        throw Exception('Khung giờ này đã có lịch hẹn khác.');
+      }
+    }
+    if (existing != null) {
+      store.releaseSlots(id);
+    }
+    final saved = AppointmentModel.fromMap(id, {
+      ...appointment.toMap(),
+      'bookingCode': appointment.bookingCode.isNotEmpty
+          ? appointment.bookingCode
+          : 'SB${now.millisecondsSinceEpoch.toString().substring(5)}',
+      'revenueAmount': appointment.status == 'completed'
+          ? appointment.totalPrice
+          : appointment.revenueAmount,
+      'updatedAt': Timestamp.fromDate(now),
+      'createdAt': Timestamp.fromDate(
+          existing?.createdAt ?? appointment.createdAt ?? now),
+    });
+    store.appointments[id] = saved;
+    if (occupiesSlot) {
+      store.slots[slotId] = SlotModel(
+        id: slotId,
+        date: saved.date,
+        timeSlot: saved.timeSlot,
+        barberId: saved.barberId,
+        appointmentId: id,
+        userId: saved.userId,
+        status: 'booked',
+      );
+    }
+    store.notify();
+    return saved;
+  }
+
+  @override
+  Future<void> deleteAppointment(String id) async {
+    store.releaseSlots(id);
+    store.appointments.remove(id);
+    store.notify();
+  }
 
   @override
   Future<int> getRevenue(String fromDate, String toDate) async =>

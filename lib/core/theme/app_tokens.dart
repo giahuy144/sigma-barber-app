@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 /// Spacing, radii and layout breakpoints used by the Sigma interface.
 class AppTokens {
   static const String fontFamily = 'Be Vietnam Pro';
+  static const String displayFontFamily = 'Sigma Serif';
   static const double mobileBreakpoint = 680;
   static const double desktopNavigationBreakpoint = 960;
   static const double tabletBreakpoint = 1024;
