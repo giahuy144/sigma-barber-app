@@ -16,6 +16,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _form = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
 
@@ -23,6 +24,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _email.dispose();
     _password.dispose();
     _confirm.dispose();
     super.dispose();
@@ -31,13 +33,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _register() async {
     if (!_form.currentState!.validate()) return;
     final auth = context.read<AuthViewModel>();
-    final phone = _phone.text.trim();
-    final ok = await auth.register(
-        _name.text.trim(), phone, '$phone@nep.local', _password.text);
+    final ok = await auth.register(_name.text.trim(), _phone.text.trim(),
+        _email.text.trim(), _password.text);
     if (!mounted) return;
     if (ok) {
       Navigator.of(context)
-          .pushNamedAndRemoveUntil('/appointments', (route) => route.isFirst);
+          .pushNamedAndRemoveUntil('/main', (route) => false);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -93,6 +94,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 14),
               TextFormField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(labelText: 'Email'),
+                validator: (value) => RegExp(r'^[\w.+-]+@[\w-]+\.[\w.-]+$')
+                        .hasMatch(value?.trim() ?? '')
+                    ? null
+                    : 'Email không hợp lệ.',
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
                 controller: _password,
                 obscureText: true,
                 decoration: InputDecoration(labelText: strings.t('password')),
@@ -120,7 +132,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(
-                                strokeWidth: 2, color: Colors.white))
+                                strokeWidth: 2, color: AppColors.onBrand))
                         : Text(strings.t('createAccount')),
                   )),
               const SizedBox(height: 10),

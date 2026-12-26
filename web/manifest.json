@@ -1,11 +1,11 @@
 {
-    "name": "barber_shop_booking",
-    "short_name": "barber_shop_booking",
+    "name": "Sigma Barber",
+    "short_name": "Sigma",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "description": "Sigma Barber - Ứng dụng đặt lịch cắt tóc nam.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

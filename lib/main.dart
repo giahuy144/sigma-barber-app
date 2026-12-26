@@ -11,12 +11,16 @@ import 'data/repositories/booking_repository.dart';
 import 'data/repositories/mock/mock_repositories.dart';
 import 'data/repositories/salon_repository.dart';
 import 'view_models/auth_viewmodel.dart';
-import 'views/admin/pricing_management_screen.dart';
+import 'views/admin/admin_dashboard_screen.dart';
+import 'views/admin/scan_screen.dart';
 import 'views/auth/login_screen.dart';
 import 'views/auth/profile_screen.dart';
 import 'views/auth/register_screen.dart';
+import 'views/auth/splash_screen.dart';
 import 'views/booking/booking_screen.dart';
 import 'views/booking/my_appointments_screen.dart';
+import 'views/booking/payment_qr_screen.dart';
+import 'views/home/main_navigation.dart';
 import 'views/public/public_screens.dart';
 
 Future<void> main() async {
@@ -42,9 +46,9 @@ class BarberApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'nếp. · Tiệm tóc nam',
+        title: 'Sigma',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
+        theme: AppTheme.dark,
         locale: const Locale('vi'),
         supportedLocales: const [Locale('vi')],
         localizationsDelegates: const [
@@ -53,20 +57,63 @@ class BarberApp extends StatelessWidget {
           GlobalCupertinoLocalizations.delegate,
           AppStrings.delegate,
         ],
-        initialRoute: '/',
+        initialRoute: '/splash',
         routes: {
-          '/': (_) => const HomeScreen(),
-          '/services': (_) => const ServiceListingScreen(),
-          '/pricing': (_) => const PricingScreen(),
-          '/booking': (_) => const BookingScreen(),
-          '/appointments': (_) => const MyAppointmentsScreen(),
+          '/': (_) => const MainNavigation(),
+          '/splash': (_) => const SplashScreen(),
+          '/main': (routeContext) {
+            final args = ModalRoute.of(routeContext)?.settings.arguments;
+            final tab = args is int ? args : 0;
+            return MainNavigation(initialIndex: tab);
+          },
           '/login': (_) => const LoginScreen(),
           '/register': (_) => const RegisterScreen(),
           '/profile': (_) => const ProfileScreen(),
-          '/admin/pricing': (routeContext) =>
-              routeContext.read<AuthViewModel>().isAdmin
-                  ? const PricingManagementScreen()
-                  : const LoginScreen(),
+          '/booking': (routeContext) {
+            final auth = routeContext.read<AuthViewModel>();
+            if (auth.user == null) return const LoginScreen();
+            return BookingScreen(
+              preselectedServiceId:
+                  _readStringArgument(routeContext, 'preselectedServiceId'),
+            );
+          },
+          '/appointments': (_) => const MyAppointmentsScreen(),
+          '/services': (_) => const ServiceListingScreen(),
+          '/pricing': (_) => const PricingScreen(),
+          '/payment-qr': (routeContext) {
+            final auth = routeContext.read<AuthViewModel>();
+            if (auth.user == null) return const LoginScreen();
+            final id = _readStringArgument(routeContext, 'appointmentId') ??
+                _readStringArgument(routeContext);
+            if (id == null || id.isEmpty) return const MyAppointmentsScreen();
+            return PaymentQrScreen(appointmentId: id);
+          },
+          '/admin': (routeContext) {
+            final auth = routeContext.read<AuthViewModel>();
+            return auth.isAdmin
+                ? const AdminDashboardScreen()
+                : const LoginScreen();
+          },
+          '/admin/scan': (routeContext) {
+            final auth = routeContext.read<AuthViewModel>();
+            return auth.isAdmin ? const ScanScreen() : const LoginScreen();
+          },
         },
       );
+}
+
+/// Đọc tham số route dạng `String` trực tiếp hoặc `Map[key]`.
+String? _readStringArgument(BuildContext context, [String? key]) {
+  final args = ModalRoute.of(context)?.settings.arguments;
+  if (args is String) {
+    final trimmed = args.trim();
+    return trimmed.isEmpty ? null : trimmed;
+  }
+  if (args is Map) {
+    final value = key == null ? args['appointmentId'] : args[key];
+    if (value == null) return null;
+    final text = value.toString().trim();
+    return text.isEmpty ? null : text;
+  }
+  return null;
 }

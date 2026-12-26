@@ -1,20 +1,11 @@
-// TODO (TV1): Kiểm tra đăng nhập & phân luồng theo collection admins/<uid>.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/localization/app_strings.dart';
 import '../../view_models/auth_viewmodel.dart';
-import '../admin/pricing_management_screen.dart';
-import '../home/main_navigation.dart';
-import 'login_screen.dart';
 
-/// Màn hình đích theo phiên đăng nhập và vai trò.
-Widget homeFor(AuthViewModel auth) {
-  if (auth.user == null) return const LoginScreen();
-  if (auth.isAdmin) return const PricingManagementScreen();
-  return const MainNavigation();
-}
-
+/// Màn hình khởi động: kiểm tra phiên đăng nhập & phân luồng theo vai trò.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -31,27 +22,77 @@ class _SplashScreenState extends State<SplashScreen> {
 
   Future<void> _start() async {
     final auth = context.read<AuthViewModel>();
-    await Future.wait(
-        [auth.loadSession(), Future.delayed(const Duration(seconds: 1))]);
+    await Future.wait([
+      auth.loadSession(),
+      Future<void>.delayed(const Duration(seconds: 1)),
+    ]);
     if (!mounted) return;
-    Navigator.pushReplacement(
-        context, MaterialPageRoute(builder: (_) => homeFor(auth)));
+    // Chưa đăng nhập -> Login (có lối vào xem với tư cách khách).
+    // Admin -> Admin Dashboard. Khách -> MainNavigation.
+    Navigator.of(context).pushReplacementNamed(_routeFor(auth));
+  }
+
+  String _routeFor(AuthViewModel auth) {
+    if (auth.user == null) return '/login';
+    if (auth.isAdmin) return '/admin';
+    return '/main';
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.content_cut, size: 80, color: AppColors.brand),
-              const SizedBox(height: 16),
-              Text(AppStrings.of(context).t('brand'),
-                  style: const TextStyle(fontSize: 24, color: AppColors.brand)),
-              const SizedBox(height: 32),
-              const CircularProgressIndicator(),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.brand, width: 2),
+              ),
+              child: const Icon(
+                Icons.content_cut_rounded,
+                size: 44,
+                color: AppColors.brand,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              strings.t('brand'),
+              style: const TextStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.w800,
+                color: AppColors.brand,
+                letterSpacing: 1.2,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              strings.t('brandTagline'),
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.muted,
+                letterSpacing: 2,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 36),
+            const SizedBox(
+              width: 28,
+              height: 28,
+              child: CircularProgressIndicator(
+                strokeWidth: 2.5,
+                color: AppColors.brand,
+              ),
+            ),
+          ],
         ),
-      );
+      ),
+    );
+  }
 }

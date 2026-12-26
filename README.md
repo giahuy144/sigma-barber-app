@@ -1,4 +1,4 @@
-# Nếp Barber — đặt lịch cắt tóc nam
+# Sigma Barber — đặt lịch cắt tóc nam
 
 Ứng dụng Flutter Web đặt lịch tại tiệm tóc nam. Giao diện hỗ trợ desktop, tablet và điện thoại; dữ liệu dịch vụ, thợ, kiểu tóc và khung giờ hiện được nạp từ JSON trong `assets/data/`. Repository mock giúp có thể thay nguồn dữ liệu bằng Firebase/API mà không phải viết lại giao diện.
 

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Spacing, radii and layout breakpoints used by the Nếp interface.
+/// Spacing, radii and layout breakpoints used by the Sigma interface.
 class AppTokens {
   static const String fontFamily = 'Be Vietnam Pro';
   static const double mobileBreakpoint = 680;

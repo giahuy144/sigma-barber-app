@@ -16,6 +16,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _formKey = GlobalKey<FormState>();
   final _name = TextEditingController();
   final _phone = TextEditingController();
+  final _email = TextEditingController();
   bool _initialized = false;
 
   @override
@@ -25,6 +26,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       final user = context.read<AuthViewModel>().user;
       _name.text = user?.fullName ?? '';
       _phone.text = user?.phone ?? '';
+      _email.text = user?.email ?? '';
       _initialized = true;
     }
   }
@@ -33,6 +35,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void dispose() {
     _name.dispose();
     _phone.dispose();
+    _email.dispose();
     super.dispose();
   }
 
@@ -88,6 +91,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
                               : strings.t('invalidPhone'),
                     ),
                     const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _email,
+                      readOnly: true,
+                      enableInteractiveSelection: false,
+                      decoration: const InputDecoration(
+                        labelText: 'Email',
+                        helperText: 'Email không thể thay đổi',
+                        prefixIcon: Icon(Icons.lock_outline_rounded, size: 18),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
                     Align(
                         alignment: Alignment.centerRight,
                         child: FilledButton(
@@ -106,7 +120,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                         : strings.t('errorGeneric')),
                                   ));
                                 },
-                          child: Text(strings.t('saveChanges')),
+                          child: auth.isLoading
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppColors.onBrand,
+                                  ),
+                                )
+                              : Text(strings.t('saveChanges')),
                         )),
                   ])),
               const SizedBox(height: 24),

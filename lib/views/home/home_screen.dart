@@ -1,1 +1,685 @@
-export '../public/public_screens.dart' show HomeScreen;
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/constants/app_colors.dart';
+import '../../core/localization/app_strings.dart';
+import '../../core/utils/format_utils.dart';
+import '../../data/models/hairstyle_model.dart';
+import '../../data/models/service_model.dart';
+import '../../data/models/shop_info_model.dart';
+import '../../data/repositories/salon_repository.dart';
+import '../../view_models/home_viewmodel.dart';
+import '../shared/local_asset_image.dart';
+
+/// Trang chủ (TV2) — 3 khu vực: Banner + giới thiệu tiệm, kiểu tóc lướt ngang,
+/// tìm kiếm & danh sách dọc gói dịch vụ. Không phụ thuộc PublicLayout web.
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  late final HomeViewModel _viewModel;
+  final _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _viewModel = HomeViewModel(context.read<SalonRepository>())..load();
+  }
+
+  @override
+  void dispose() {
+    _viewModel.dispose();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  /// Mở màn Đặt lịch kèm `preselectedServiceId` (truyền qua route arguments).
+  void _openBooking({String? serviceId}) {
+    final arguments = <String, dynamic>{
+      if (serviceId != null) 'preselectedServiceId': serviceId,
+    };
+    Navigator.of(context).pushNamed('/booking', arguments: arguments);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final strings = AppStrings.of(context);
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: const BoxDecoration(
+                color: AppColors.surface,
+                shape: BoxShape.circle,
+                border: Border.fromBorderSide(
+                  BorderSide(color: AppColors.brand),
+                ),
+              ),
+              child: const Icon(
+                Icons.content_cut_rounded,
+                size: 17,
+                color: AppColors.brand,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              strings.t('brand'),
+              style: const TextStyle(
+                color: AppColors.brand,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.4,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Text(
+              'TIỆM TÓC NAM',
+              style: TextStyle(
+                color: AppColors.muted,
+                fontSize: 10,
+                letterSpacing: 1.4,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+      body: AnimatedBuilder(
+        animation: _viewModel,
+        builder: (context, _) {
+          if (_viewModel.isLoading &&
+              _viewModel.services.isEmpty &&
+              _viewModel.shopInfo == null) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (_viewModel.error != null &&
+              _viewModel.services.isEmpty &&
+              _viewModel.shopInfo == null) {
+            return _ErrorState(
+              message: _viewModel.error!,
+              onRetry: _viewModel.load,
+            );
+          }
+          return RefreshIndicator(
+            color: AppColors.brand,
+            backgroundColor: AppColors.surface,
+            onRefresh: _viewModel.load,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.only(bottom: 28),
+              children: [
+                // 1. Banner + thẻ giới thiệu tiệm
+                _HeroBanner(
+                  shopInfo: _viewModel.shopInfo,
+                  onBookNow: () => _openBooking(),
+                ),
+                if (_viewModel.shopInfo != null)
+                  _ShopInfoCard(shopInfo: _viewModel.shopInfo!),
+                const SizedBox(height: 24),
+                // 2. Kiểu tóc nam lướt ngang
+                const _SectionHeader(
+                  title: 'Kiểu tóc nam',
+                  subtitle: 'Tham khảo kiểu tóc hợp khuôn mặt, dễ chăm mỗi ngày',
+                ),
+                const SizedBox(height: 12),
+                _HairstyleStrip(hairstyles: _viewModel.hairstyles),
+                const SizedBox(height: 24),
+                // 3. Tìm kiếm + danh sách dọc gói dịch vụ
+                const _SectionHeader(
+                  title: 'Gói dịch vụ & bảng giá',
+                  subtitle: 'Chọn gói phù hợp và đặt lịch ngay',
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: _viewModel.setQuery,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: 'Tìm kiếm dịch vụ...',
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _viewModel.query.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: 'Xóa tìm kiếm',
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () {
+                                _searchController.clear();
+                                _viewModel.setQuery('');
+                              },
+                            ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (_viewModel.filteredServices.isEmpty)
+                  const _EmptyServices()
+                else
+                  ..._viewModel.filteredServices.map(
+                    (service) => _ServiceCard(
+                      service: service,
+                      onBookNow: () => _openBooking(serviceId: service.id),
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Khu vực 1: Banner + thẻ giới thiệu tiệm
+// ---------------------------------------------------------------------------
+
+class _HeroBanner extends StatelessWidget {
+  const _HeroBanner({required this.shopInfo, required this.onBookNow});
+
+  final ShopInfoModel? shopInfo;
+  final VoidCallback onBookNow;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = (shopInfo?.name.trim().isNotEmpty ?? false)
+        ? shopInfo!.name.trim()
+        : 'Sigma Barber';
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      constraints: const BoxConstraints(minHeight: 190),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF2B2617), AppColors.surface],
+        ),
+        border: Border.all(color: const Color(0xFF3B3320)),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        children: [
+          Positioned(
+            right: -18,
+            bottom: -24,
+            child: Icon(
+              Icons.content_cut_rounded,
+              size: 150,
+              color: AppColors.brand.withValues(alpha: 0.10),
+            ),
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 190),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                Text(
+                  'SIGMA BARBER',
+                  style: TextStyle(
+                    color: AppColors.brand.withValues(alpha: 0.9),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.6,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 26,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: -0.4,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'Gọn gàng, đúng chất bạn — đặt lịch nhanh, giữ chỗ tận nơi.',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: AppColors.muted, fontSize: 13),
+                ),
+                const SizedBox(height: 14),
+                ElevatedButton.icon(
+                  onPressed: onBookNow,
+                  icon: const Icon(Icons.calendar_month_rounded, size: 18),
+                  label: Text(AppStrings.of(context).t('bookNow')),
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(0, 42),
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  ),
+                ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ShopInfoCard extends StatelessWidget {
+  const _ShopInfoCard({required this.shopInfo});
+
+  final ShopInfoModel shopInfo;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _InfoRow(
+            icon: Icons.storefront_outlined,
+            label: 'Tiệm',
+            value: shopInfo.name,
+          ),
+          const Divider(height: 20),
+          _InfoRow(
+            icon: Icons.location_on_outlined,
+            label: 'Địa chỉ',
+            value: shopInfo.address,
+          ),
+          const SizedBox(height: 12),
+          _InfoRow(
+            icon: Icons.schedule_outlined,
+            label: 'Giờ mở cửa',
+            value: '${shopInfo.openTime} – ${shopInfo.closeTime} hằng ngày',
+          ),
+          const SizedBox(height: 12),
+          _InfoRow(
+            icon: Icons.phone_outlined,
+            label: 'Hotline',
+            value: shopInfo.hotline,
+            highlight: true,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.highlight = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 18, color: AppColors.brand),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.4,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value.trim().isEmpty ? 'Đang cập nhật' : value,
+                style: TextStyle(
+                  color: highlight ? AppColors.brand : AppColors.ink,
+                  fontSize: 14,
+                  fontWeight: highlight ? FontWeight.w700 : FontWeight.w500,
+                  height: 1.35,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Khu vực 2: Kiểu tóc nam lướt ngang
+// ---------------------------------------------------------------------------
+
+class _HairstyleStrip extends StatelessWidget {
+  const _HairstyleStrip({required this.hairstyles});
+
+  final List<HairstyleModel> hairstyles;
+
+  @override
+  Widget build(BuildContext context) {
+    if (hairstyles.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Text(
+          'Chưa có kiểu tóc mẫu.',
+          style: TextStyle(color: AppColors.muted),
+        ),
+      );
+    }
+    return SizedBox(
+      height: 214,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: hairstyles.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
+        itemBuilder: (context, index) =>
+            _HairstyleCard(hairstyle: hairstyles[index]),
+      ),
+    );
+  }
+}
+
+class _HairstyleCard extends StatelessWidget {
+  const _HairstyleCard({required this.hairstyle});
+
+  final HairstyleModel hairstyle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 158,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LocalAssetImage(
+            imagePath: hairstyle.imageUrl,
+            width: 158,
+            height: 128,
+            fallbackIcon: Icons.face_retouching_natural_rounded,
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  hairstyle.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  hairstyle.tag.isNotEmpty ? hairstyle.tag : hairstyle.description,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.brand,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Khu vực 3: Dịch vụ
+// ---------------------------------------------------------------------------
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.subtitle});
+
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: const TextStyle(
+              color: AppColors.ink,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ServiceCard extends StatelessWidget {
+  const _ServiceCard({required this.service, required this.onBookNow});
+
+  final ServiceModel service;
+  final VoidCallback onBookNow;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              LocalAssetImage(
+                imagePath: service.imageUrl,
+                width: 68,
+                height: 68,
+                borderRadius: BorderRadius.circular(12),
+                fallbackIcon: Icons.content_cut_rounded,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      service.name,
+                      style: const TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    if (service.description.trim().isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        service.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12.5,
+                          height: 1.35,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 14,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.schedule_rounded,
+                              size: 14,
+                              color: AppColors.muted,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              '${service.durationMinutes} phút',
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          formatVnd(service.price),
+                          style: const TextStyle(
+                            color: AppColors.brand,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: ElevatedButton.icon(
+              onPressed: onBookNow,
+              icon: const Icon(Icons.calendar_month_rounded, size: 17),
+              label: Text(AppStrings.of(context).t('bookNow')),
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyServices extends StatelessWidget {
+  const _EmptyServices();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.symmetric(horizontal: 16, vertical: 32),
+      child: Center(
+        child: Column(
+          children: [
+            Icon(Icons.search_off_rounded, size: 44, color: AppColors.muted),
+            SizedBox(height: 10),
+            Text(
+              'Không tìm thấy dịch vụ phù hợp',
+              style: TextStyle(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            SizedBox(height: 4),
+            Text(
+              'Thử từ khóa khác hoặc xóa tìm kiếm.',
+              style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ErrorState extends StatelessWidget {
+  const _ErrorState({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.wifi_off_rounded, size: 44, color: AppColors.muted),
+            const SizedBox(height: 12),
+            const Text(
+              'Không thể tải dữ liệu trang chủ',
+              style: TextStyle(
+                color: AppColors.ink,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(onPressed: onRetry, child: const Text('Thử lại')),
+          ],
+        ),
+      ),
+    );
+  }
+}
