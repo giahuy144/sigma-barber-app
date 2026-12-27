@@ -155,10 +155,36 @@ class MockSalonRepository extends SalonRepository {
         .map((item) => BarberModel.fromMap(
             item['id'] as String, Map<String, dynamic>.from(item as Map)))
         .toList();
-    _hairstyles = styleJson
+    final rawStyles = readLocalStorage('sigma_hairstyles');
+    if (rawStyles != null && rawStyles.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawStyles) as List;
+        _hairstyles = decoded
+            .map((item) => HairstyleModel.fromMap(
+                item['id'] as String, Map<String, dynamic>.from(item as Map)))
+            .toList();
+      } catch (_) {}
+    }
+    _hairstyles ??= styleJson
         .map((item) => HairstyleModel.fromMap(
             item['id'] as String, Map<String, dynamic>.from(item as Map)))
         .toList();
+    final rawHome = readLocalStorage('sigma_home_images');
+    if (rawHome != null && rawHome.isNotEmpty) {
+      try {
+        _homeImages = List<String>.from(jsonDecode(rawHome) as List);
+        final first = _homeImages!.isNotEmpty ? _homeImages!.first : '';
+        _shopInfo = ShopInfoModel(
+          name: _shopInfo!.name,
+          address: _shopInfo!.address,
+          hotline: _shopInfo!.hotline,
+          openTime: _shopInfo!.openTime,
+          closeTime: _shopInfo!.closeTime,
+          closedDates: _shopInfo!.closedDates,
+          heroImageUrl: first,
+        );
+      } catch (_) {}
+    }
     _timeSlots = slotJson
         .map((item) =>
             TimeSlotModel.fromMap(Map<String, dynamic>.from(item as Map)))
