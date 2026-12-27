@@ -9,6 +9,7 @@ import '../../data/models/appointment_model.dart';
 import '../../data/repositories/appointment_repository.dart';
 import '../../view_models/auth_viewmodel.dart';
 import '../../view_models/my_appointments_viewmodel.dart';
+import '../shared/public_layout.dart';
 
 /// Màn hình "Lịch hẹn của tôi" (TV2).
 class MyAppointmentsScreen extends StatefulWidget {
@@ -159,10 +160,10 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
       }
     }
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Lịch hẹn của tôi')),
-      body: AnimatedBuilder(
+    return PublicLayout(
+      currentRoute: '/appointments',
+      showFooter: false,
+      child: AnimatedBuilder(
         animation: _viewModel,
         builder: (context, _) {
           if (auth.user == null) {

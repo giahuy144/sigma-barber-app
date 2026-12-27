@@ -11,8 +11,8 @@ import '../../data/repositories/booking_repository.dart';
 import '../../data/repositories/salon_repository.dart';
 import '../../view_models/auth_viewmodel.dart';
 import '../../view_models/booking_viewmodel.dart';
-import '../booking/payment_qr_screen.dart';
 import '../shared/local_asset_image.dart';
+import '../shared/public_layout.dart';
 
 /// Màn hình Đặt lịch (TV3) — độc lập, tối ưu mobile theo theme V6.
 class BookingScreen extends StatefulWidget {
@@ -139,19 +139,23 @@ class _BookingScreenState extends State<BookingScreen> {
       _showSnack(vm.error ?? 'Không thể tạo giữ chỗ. Vui lòng thử lại.');
       return;
     }
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (_) => PaymentQrScreen(appointmentId: id),
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Đặt lịch thành công'),
+        duration: Duration(seconds: 2),
       ),
     );
+    await Future<void>.delayed(const Duration(seconds: 2));
+    if (!mounted) return;
+    Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Đặt lịch')),
-      body: AnimatedBuilder(
+    return PublicLayout(
+      currentRoute: '/booking',
+      showFooter: false,
+      child: AnimatedBuilder(
         animation: _viewModel,
         builder: (context, _) {
           final vm = _viewModel;

@@ -32,6 +32,10 @@ class PublicLayout extends StatelessWidget {
         body: Column(
           children: [
             _SiteHeader(currentRoute: currentRoute, admin: admin),
+            if (!admin &&
+                (currentRoute == '/booking' ||
+                    currentRoute == '/appointments'))
+              _BookingSubTabBar(currentRoute: currentRoute),
             Expanded(child: child),
             if (showFooter) const _SiteFooter(),
           ],
@@ -61,6 +65,83 @@ List<(String, String)> publicNavItems(AppStrings strings,
             if (isLoggedIn) ('Cá nhân', '/profile'),
             if (isAdminUser) (strings.t('adminNavAppointments'), '/admin'),
           ];
+
+class _BookingSubTabBar extends StatelessWidget {
+  const _BookingSubTabBar({required this.currentRoute});
+  final String currentRoute;
+
+  @override
+  Widget build(BuildContext context) {
+    final isBooking = currentRoute == '/booking';
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: AppColors.canvas,
+        border: Border(bottom: BorderSide(color: AppColors.line)),
+      ),
+      child: SiteContent(
+        padding: const EdgeInsets.symmetric(horizontal: 24),
+        child: Row(
+          children: [
+            _SubTabButton(
+              label: 'Đặt lịch',
+              selected: isBooking,
+              onTap: isBooking
+                  ? null
+                  : () => Navigator.of(context)
+                      .pushReplacementNamed('/booking'),
+            ),
+            const SizedBox(width: 24),
+            _SubTabButton(
+              label: 'Lịch hẹn',
+              selected: !isBooking,
+              onTap: !isBooking
+                  ? null
+                  : () => Navigator.of(context)
+                      .pushReplacementNamed('/appointments'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SubTabButton extends StatelessWidget {
+  const _SubTabButton({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: selected ? AppColors.brand : Colors.transparent,
+                width: 2.5,
+              ),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? AppColors.brand : AppColors.muted,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontSize: 14,
+            ),
+          ),
+        ),
+      );
+}
 
 class _SiteHeader extends StatelessWidget {
   const _SiteHeader({required this.currentRoute, this.admin = false});
