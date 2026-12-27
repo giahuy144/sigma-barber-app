@@ -111,35 +111,11 @@ class _BarbersManagementScreenState extends State<BarbersManagementScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 12,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('QUẢN TRỊ THỢ CẮT TÓC',
-                            style: TextStyle(
-                                color: AppColors.brand,
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                letterSpacing: 1.2)),
-                        SizedBox(height: 6),
-                        Text('Danh sách thợ cắt tóc',
-                            style: TextStyle(
-                                fontSize: 28,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.ink)),
-                      ],
-                    ),
-                    PrimaryAction(
-                      label: 'Thêm thợ',
-                      icon: Icons.add_rounded,
-                      onPressed: () => _openEditor(),
-                    ),
-                  ],
+                AdminPageHeader(
+                  eyebrow: 'QUẢN TRỊ THỢ CẮT TÓC',
+                  title: 'Danh sách thợ cắt tóc',
+                  actionLabel: 'Thêm thợ',
+                  onAction: () => _openEditor(),
                 ),
                 const SizedBox(height: 20),
                 TextField(

@@ -47,10 +47,9 @@ List<(String, String)> publicNavItems(AppStrings strings,
     admin
         ? [
             (strings.t('adminNavAppointments'), '/admin'),
-            (strings.t('adminNavServices'), '/admin/pricing'),
+            ('Dịch vụ & bảng giá', '/admin/pricing'),
             (strings.t('adminNavProducts'), '/admin/products'),
             ('Thợ cắt tóc', '/admin/barbers'),
-            (strings.t('navHome'), '/'),
           ]
         : [
             (strings.t('navHome'), '/'),
@@ -60,8 +59,60 @@ List<(String, String)> publicNavItems(AppStrings strings,
             (strings.t('bookingTitle'), '/booking'),
             (strings.t('navAppointments'), '/appointments'),
             if (isLoggedIn) ('Cá nhân', '/profile'),
-            if (isAdminUser) (strings.t('adminNavAppointments'), '/admin'),
+            ('Quản trị', '/admin'),
           ];
+
+/// Tiêu đề trang quản trị dùng chung: tiêu đề bên trái, nút "+ Thêm" căn sát
+/// mép phải ngay trên thanh tìm kiếm.
+class AdminPageHeader extends StatelessWidget {
+  const AdminPageHeader({
+    super.key,
+    required this.eyebrow,
+    required this.title,
+    required this.actionLabel,
+    required this.onAction,
+  });
+
+  final String eyebrow;
+  final String title;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          spacing: 16,
+          runSpacing: 12,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.end,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(eyebrow,
+                    style: const TextStyle(
+                        color: AppColors.brand,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 1.2)),
+                const SizedBox(height: 6),
+                Text(title,
+                    style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink)),
+              ],
+            ),
+            PrimaryAction(
+              label: actionLabel,
+              icon: Icons.add_rounded,
+              onPressed: onAction,
+            ),
+          ],
+        ),
+      );
+}
 
 class _SiteHeader extends StatelessWidget {
   const _SiteHeader({required this.currentRoute, this.admin = false});
