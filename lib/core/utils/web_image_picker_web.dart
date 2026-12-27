@@ -10,6 +10,8 @@ Future<String?> pickImageAsDataUrl({int maxBytes = 15 * 1024 * 1024}) async {
   final files = input.files;
   if (files == null || files.isEmpty) return null;
   final file = files.first;
+  // ignore: avoid_print
+  print('[ImagePicker] 1. Selected file=${file.name} size=${file.size} type=${file.type}');
   if (file.size > maxBytes) {
     throw Exception('Ảnh vượt quá 15MB.');
   }
@@ -78,5 +80,8 @@ Future<String?> pickImageAsDataUrl({int maxBytes = 15 * 1024 * 1024}) async {
   final canvas = html.CanvasElement(width: targetW, height: targetH);
   final ctx = canvas.context2D;
   ctx.drawImageScaled(img, 0, 0, targetW, targetH);
-  return canvas.toDataUrl('image/jpeg', 0.88);
+  final out = canvas.toDataUrl('image/jpeg', 0.88);
+  // ignore: avoid_print
+  print('[ImagePicker] 2. Resized ${w}x$h -> ${targetW}x$targetH, dataUrl.length=${out.length}');
+  return out;
 }

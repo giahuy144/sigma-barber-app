@@ -243,6 +243,12 @@ class MockSalonRepository extends SalonRepository {
     } else {
       _hairstyles!.add(hairstyle);
     }
+    writeLocalStorage(
+      'sigma_hairstyles',
+      jsonEncode(_hairstyles!
+          .map((e) => {'id': e.id, ...e.toMap()})
+          .toList()),
+    );
     notifyListeners();
   }
 
@@ -250,6 +256,12 @@ class MockSalonRepository extends SalonRepository {
   Future<void> deleteHairstyle(String id) async {
     await _load();
     _hairstyles!.removeWhere((item) => item.id == id);
+    writeLocalStorage(
+      'sigma_hairstyles',
+      jsonEncode(_hairstyles!
+          .map((e) => {'id': e.id, ...e.toMap()})
+          .toList()),
+    );
     notifyListeners();
   }
 
@@ -311,9 +323,7 @@ class MockSalonRepository extends SalonRepository {
   Future<void> saveHomeImages(List<String> images) async {
     await _load();
     _homeImages = List<String>.from(images);
-    try {
-      writeLocalStorage('sigma_home_images', jsonEncode(_homeImages));
-    } catch (_) {}
+    writeLocalStorage('sigma_home_images', jsonEncode(_homeImages));
     final first = _homeImages!.isNotEmpty ? _homeImages!.first : '';
     _shopInfo = ShopInfoModel(
       name: _shopInfo!.name,
