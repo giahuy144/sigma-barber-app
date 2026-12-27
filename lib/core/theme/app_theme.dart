@@ -6,19 +6,38 @@ import '../constants/app_colors.dart';
 class AppTheme {
   static final ThemeData dark = ThemeData(
     useMaterial3: true,
-    brightness: Brightness.dark,
+    brightness: Brightness.light,
     scaffoldBackgroundColor: AppColors.background,
-    colorScheme: const ColorScheme.dark(
+    colorScheme: const ColorScheme.light(
       primary: AppColors.gold,
-      onPrimary: AppColors.background,
+      onPrimary: Colors.white,
       surface: AppColors.surface,
       onSurface: AppColors.text,
       error: AppColors.error,
     ),
     appBarTheme: const AppBarTheme(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.surface,
       foregroundColor: AppColors.text,
       elevation: 0,
+      centerTitle: false,
+      surfaceTintColor: Colors.transparent,
+    ),
+    dividerColor: AppColors.border,
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.surface,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.gold, width: 1.5),
+      ),
     ),
     textTheme: const TextTheme(
       bodyLarge: TextStyle(color: AppColors.text),

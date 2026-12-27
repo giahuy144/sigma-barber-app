@@ -1,5 +1,5 @@
 // TODO (TV1): Model Appointment (Firestore <-> Dart), chốt Ngày 1-2.
-// Trường: id, bookingCode, userId, customerName, customerPhone, barberId, barberName, items, totalPrice, totalDurationMinutes, date, timeSlot, endTime, slotIds, paymentOption, paidAmount, remainingAmount, transferNote, status (awaiting_payment | pending | confirmed | completed | cancelled | no_show), expiresAt, cancelReason, cancelledBy, refundAmount, refundStatus, revenueAmount, checkedInAt, createdAt, updatedAt.
+// Trường: id, bookingCode, userId, customerName, customerPhone, barberId, barberName, items, totalPrice, totalDurationMinutes, date, timeSlot, endTime, slotIds, paymentOption, paidAmount, remainingAmount, status (awaiting_confirmation | pending | confirmed | completed | cancelled | expired | no_show), expiresAt, cancelReason, cancelledBy, revenueAmount, checkedInAt, createdAt, updatedAt.
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 class AppointmentModel {
@@ -16,10 +16,11 @@ class AppointmentModel {
   final int totalPrice, totalDurationMinutes, paidAmount, remainingAmount;
   final String date, timeSlot, endTime;
   final List<String> slotIds;
-  final String paymentOption; // 'full' | 'deposit_30'
-  final String transferNote;
+  final String paymentOption; // 'pay_at_shop'
   final String
-      status; // awaiting_payment | pending | confirmed | completed | cancelled | no_show
+      status; // awaiting_quote | quote_offered | awaiting_confirmation | pending | confirmed | completed | cancelled | expired | no_show
+  final int? quoteBleachPasses, quoteTotalPrice, quoteDurationMinutes;
+  final String quoteNotes, customerNote;
   final String refundStatus; // none | refund_pending | refunded
   final String? cancelReason, cancelledBy;
   final int refundAmount, revenueAmount;
@@ -43,8 +44,12 @@ class AppointmentModel {
     required this.endTime,
     required this.slotIds,
     required this.paymentOption,
-    required this.transferNote,
-    this.status = 'awaiting_payment',
+    this.status = 'awaiting_confirmation',
+    this.quoteBleachPasses,
+    this.quoteTotalPrice,
+    this.quoteDurationMinutes,
+    this.quoteNotes = '',
+    this.customerNote = '',
     this.refundStatus = 'none',
     this.cancelReason,
     this.cancelledBy,
@@ -79,9 +84,15 @@ class AppointmentModel {
         timeSlot: m['timeSlot'] ?? '',
         endTime: m['endTime'] ?? '',
         slotIds: List<String>.from(m['slotIds'] ?? const []),
-        paymentOption: m['paymentOption'] ?? 'full',
-        transferNote: m['transferNote'] ?? '',
-        status: m['status'] ?? 'awaiting_payment',
+        paymentOption: m['paymentOption'] ?? 'pay_at_shop',
+        status: m['status'] == 'awaiting_payment'
+            ? 'awaiting_confirmation'
+            : m['status'] ?? 'awaiting_confirmation',
+        quoteBleachPasses: m['quoteBleachPasses'],
+        quoteTotalPrice: m['quoteTotalPrice'],
+        quoteDurationMinutes: m['quoteDurationMinutes'],
+        quoteNotes: m['quoteNotes'] ?? '',
+        customerNote: m['customerNote'] ?? '',
         refundStatus: m['refundStatus'] ?? 'none',
         cancelReason: m['cancelReason'],
         cancelledBy: m['cancelledBy'],
@@ -111,8 +122,12 @@ class AppointmentModel {
         'endTime': endTime,
         'slotIds': slotIds,
         'paymentOption': paymentOption,
-        'transferNote': transferNote,
         'status': status,
+        'quoteBleachPasses': quoteBleachPasses,
+        'quoteTotalPrice': quoteTotalPrice,
+        'quoteDurationMinutes': quoteDurationMinutes,
+        'quoteNotes': quoteNotes,
+        'customerNote': customerNote,
         'refundStatus': refundStatus,
         'cancelReason': cancelReason,
         'cancelledBy': cancelledBy,
@@ -127,7 +142,20 @@ class AppointmentModel {
   AppointmentModel copyWith({
     String? id,
     String? status,
+    String? date,
+    String? timeSlot,
+    String? endTime,
+    int? totalPrice,
+    int? totalDurationMinutes,
+    int? paidAmount,
+    int? remainingAmount,
+    List<Map<String, dynamic>>? items,
+    List<String>? slotIds,
     String? refundStatus,
+    String? quoteNotes,
+    int? quoteBleachPasses,
+    int? quoteTotalPrice,
+    int? quoteDurationMinutes,
     String? cancelReason,
     String? cancelledBy,
     int? refundAmount,
@@ -138,7 +166,22 @@ class AppointmentModel {
       AppointmentModel.fromMap(id ?? this.id, {
         ...toMap(),
         if (status != null) 'status': status,
+        if (date != null) 'date': date,
+        if (timeSlot != null) 'timeSlot': timeSlot,
+        if (endTime != null) 'endTime': endTime,
+        if (totalPrice != null) 'totalPrice': totalPrice,
+        if (totalDurationMinutes != null)
+          'totalDurationMinutes': totalDurationMinutes,
+        if (paidAmount != null) 'paidAmount': paidAmount,
+        if (remainingAmount != null) 'remainingAmount': remainingAmount,
+        if (items != null) 'items': items,
+        if (slotIds != null) 'slotIds': slotIds,
         if (refundStatus != null) 'refundStatus': refundStatus,
+        if (quoteNotes != null) 'quoteNotes': quoteNotes,
+        if (quoteBleachPasses != null) 'quoteBleachPasses': quoteBleachPasses,
+        if (quoteTotalPrice != null) 'quoteTotalPrice': quoteTotalPrice,
+        if (quoteDurationMinutes != null)
+          'quoteDurationMinutes': quoteDurationMinutes,
         if (cancelReason != null) 'cancelReason': cancelReason,
         if (cancelledBy != null) 'cancelledBy': cancelledBy,
         if (refundAmount != null) 'refundAmount': refundAmount,

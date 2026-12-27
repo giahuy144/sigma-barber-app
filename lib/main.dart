@@ -6,6 +6,7 @@ import 'core/theme/app_theme.dart';
 import 'data/repositories/appointment_repository.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/booking_repository.dart';
+import 'data/repositories/chat_repository.dart';
 import 'data/repositories/mock/mock_repositories.dart';
 import 'data/repositories/salon_repository.dart';
 import 'view_models/auth_viewmodel.dart';
@@ -21,6 +22,9 @@ void main() {
         Provider<SalonRepository>(create: (_) => MockSalonRepository()),
         Provider<BookingRepository>(
             create: (_) => MockBookingRepository(store)),
+        Provider<ChatRepository>(
+          create: (_) => MockChatRepository(store),
+        ),
         Provider<AppointmentRepository>(
             create: (_) => MockAppointmentRepository(store)),
         ChangeNotifierProvider(
@@ -36,7 +40,7 @@ class BarberApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'Barber Shop',
+        title: 'Sigma Barber',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark,
         home: const SplashScreen(),

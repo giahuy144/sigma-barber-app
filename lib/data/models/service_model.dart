@@ -3,7 +3,7 @@
 class ServiceModel {
   final String id, name, imageUrl, description;
   final int price, durationMinutes;
-  final bool isActive;
+  final bool isActive, requiresConsultation;
 
   const ServiceModel({
     required this.id,
@@ -13,6 +13,7 @@ class ServiceModel {
     this.imageUrl = '',
     this.description = '',
     this.isActive = true,
+    this.requiresConsultation = false,
   });
 
   factory ServiceModel.fromMap(String id, Map<String, dynamic> m) =>
@@ -24,6 +25,7 @@ class ServiceModel {
         imageUrl: m['imageUrl'] ?? '',
         description: m['description'] ?? '',
         isActive: m['isActive'] ?? true,
+        requiresConsultation: m['requiresConsultation'] ?? false,
       );
 
   Map<String, dynamic> toMap() => {
@@ -33,5 +35,6 @@ class ServiceModel {
         'imageUrl': imageUrl,
         'description': description,
         'isActive': isActive,
+        'requiresConsultation': requiresConsultation,
       };
 }

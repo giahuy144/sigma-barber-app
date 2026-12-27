@@ -19,10 +19,9 @@ class SlotModel {
   });
 
   bool get isBusy =>
-      status == 'booked' ||
-      (status == 'held' &&
-          expiresAt != null &&
-          expiresAt!.isAfter(DateTime.now()));
+      status != 'held' ||
+      expiresAt == null ||
+      expiresAt!.isAfter(DateTime.now());
 
   factory SlotModel.fromMap(String id, Map<String, dynamic> m) => SlotModel(
         id: id,

@@ -2,10 +2,14 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  static const background = Color(0xFF121212);
-  static const surface = Color(0xFF1E1E1E);
-  static const gold = Color(0xFFD4AF37);
-  static const text = Color(0xFFF5F5F5);
-  static const textMuted = Color(0xFF9E9E9E);
-  static const error = Color(0xFFE57373);
+  static const background = Color(0xFFF7F6F2);
+  static const surface = Color(0xFFFFFFFF);
+  static const surfaceSoft = Color(0xFFF0EEE7);
+  static const ink = Color(0xFF171813);
+  static const gold = Color(0xFFB6A36A);
+  static const goldDark = Color(0xFF8F7A43);
+  static const text = Color(0xFF171813);
+  static const textMuted = Color(0xFF74766F);
+  static const border = Color(0xFFE5E2D8);
+  static const error = Color(0xFFB84C4C);
 }

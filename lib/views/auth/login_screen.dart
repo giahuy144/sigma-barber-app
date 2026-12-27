@@ -50,6 +50,12 @@ class _LoginScreenState extends State<LoginScreen> {
     _show(ok ? 'Đã gửi email đặt lại mật khẩu' : auth.error!);
   }
 
+  Future<void> _demoLogin() async {
+    _email.text = 'demo@sigmabarber.vn';
+    _password.text = 'demo123';
+    await _login();
+  }
+
   @override
   Widget build(BuildContext context) {
     final loading = context.watch<AuthViewModel>().isLoading;
@@ -84,6 +90,20 @@ class _LoginScreenState extends State<LoginScreen> {
             ElevatedButton(
               onPressed: loading ? null : _login,
               child: Text(loading ? 'Đang xử lý...' : 'Đăng nhập'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: loading ? null : _demoLogin,
+              icon: const Icon(Icons.play_arrow),
+              label: const Text('Vào trải nghiệm demo'),
+            ),
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'Bản demo dùng dữ liệu mẫu, không tạo tài khoản thật.',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12),
+              ),
             ),
             TextButton(
               onPressed: () => Navigator.push(context,
