@@ -14,6 +14,7 @@ import 'view_models/auth_viewmodel.dart';
 import 'views/admin/admin_dashboard_screen.dart';
 import 'views/admin/barbers_management_screen.dart';
 import 'views/admin/hairstyles_management_screen.dart';
+import 'views/admin/home_images_management_screen.dart';
 import 'views/admin/pricing_management_screen.dart';
 import 'views/admin/products_management_screen.dart';
 import 'views/admin/scan_screen.dart';
@@ -124,6 +125,12 @@ class BarberApp extends StatelessWidget {
             final auth = routeContext.read<AuthViewModel>();
             return auth.isAdmin
                 ? const HairstylesManagementScreen()
+                : const LoginScreen();
+          },
+          '/admin/home-images': (routeContext) {
+            final auth = routeContext.read<AuthViewModel>();
+            return auth.isAdmin
+                ? const HomeImagesManagementScreen()
                 : const LoginScreen();
           },
           '/admin/scan': (routeContext) {

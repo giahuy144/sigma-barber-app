@@ -50,6 +50,7 @@ List<(String, String)> publicNavItems(AppStrings strings,
             (strings.t('adminNavProducts'), '/admin/products'),
             ('Thợ cắt tóc', '/admin/barbers'),
             ('Kiểu tóc', '/admin/hairstyles'),
+            ('Ảnh trang chủ', '/admin/home-images'),
           ]
         : [
             (strings.t('navHome'), '/'),

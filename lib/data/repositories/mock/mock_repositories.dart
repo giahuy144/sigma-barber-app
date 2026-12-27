@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/utils/web_storage.dart';
+
 import '../../models/appointment_model.dart';
 import '../../models/barber_model.dart';
 import '../../models/hairstyle_model.dart';
@@ -120,6 +122,7 @@ class MockSalonRepository extends SalonRepository {
   List<HairstyleModel>? _hairstyles;
   List<TimeSlotModel>? _timeSlots;
   ShopInfoModel? _shopInfo;
+  List<String>? _homeImages;
 
   Future<void> _load() async {
     if (_services != null) return;
@@ -285,6 +288,43 @@ class MockSalonRepository extends SalonRepository {
   Future<ShopInfoModel> getShopInfo() async {
     await _load();
     return _shopInfo!;
+  }
+
+  @override
+  Future<List<String>> getHomeImages() async {
+    await _load();
+    if (_homeImages == null) {
+      final raw = readLocalStorage('sigma_home_images');
+      if (raw != null && raw.isNotEmpty) {
+        try {
+          _homeImages = List<String>.from(jsonDecode(raw) as List);
+        } catch (_) {}
+      }
+      _homeImages ??= [
+        if (_shopInfo!.heroImageUrl.isNotEmpty) _shopInfo!.heroImageUrl,
+      ];
+    }
+    return List.unmodifiable(_homeImages!);
+  }
+
+  @override
+  Future<void> saveHomeImages(List<String> images) async {
+    await _load();
+    _homeImages = List<String>.from(images);
+    try {
+      writeLocalStorage('sigma_home_images', jsonEncode(_homeImages));
+    } catch (_) {}
+    final first = _homeImages!.isNotEmpty ? _homeImages!.first : '';
+    _shopInfo = ShopInfoModel(
+      name: _shopInfo!.name,
+      address: _shopInfo!.address,
+      hotline: _shopInfo!.hotline,
+      openTime: _shopInfo!.openTime,
+      closeTime: _shopInfo!.closeTime,
+      closedDates: _shopInfo!.closedDates,
+      heroImageUrl: first,
+    );
+    notifyListeners();
   }
 
   @override
