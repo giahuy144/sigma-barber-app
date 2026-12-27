@@ -9,7 +9,7 @@ class LocalAssetImage extends StatelessWidget {
     required this.imagePath,
     this.width,
     this.height,
-    this.fit = BoxFit.cover,
+    this.fit = BoxFit.contain,
     this.fallbackIcon = Icons.content_cut_rounded,
     this.borderRadius = BorderRadius.zero,
   });
@@ -24,7 +24,7 @@ class LocalAssetImage extends StatelessWidget {
   Widget _placeholder() => Container(
         width: width,
         height: height,
-        color: AppColors.soft,
+        color: AppColors.surface,
         alignment: Alignment.center,
         child: Icon(fallbackIcon, color: AppColors.brand),
       );
@@ -62,6 +62,14 @@ class LocalAssetImage extends StatelessWidget {
         errorBuilder: (context, error, stackTrace) => _placeholder(),
       );
     }
-    return ClipRRect(borderRadius: borderRadius, child: image);
+    return ClipRRect(
+      borderRadius: borderRadius,
+      child: Container(
+        width: width,
+        height: height,
+        color: AppColors.surface,
+        child: image,
+      ),
+    );
   }
 }
