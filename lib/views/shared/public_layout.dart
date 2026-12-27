@@ -83,13 +83,13 @@ class _SiteHeader extends StatelessWidget {
           children: [
             Row(
               children: [
-                InkWell(
-                  onTap: () => Navigator.of(context)
-                      .pushNamedAndRemoveUntil('/', (_) => false),
-                  borderRadius: BorderRadius.circular(6),
-                  child: BrandLogo(admin: admin),
-                ),
                 if (wide) ...[
+                  InkWell(
+                    onTap: () => Navigator.of(context)
+                        .pushNamedAndRemoveUntil('/', (_) => false),
+                    borderRadius: BorderRadius.circular(6),
+                    child: BrandLogo(admin: admin),
+                  ),
                   const SizedBox(width: 40),
                   Expanded(
                     child: Wrap(
@@ -103,12 +103,33 @@ class _SiteHeader extends StatelessWidget {
                           .toList(),
                     ),
                   ),
-                ] else
-                  const Spacer(),
-                if (wide)
-                  _AccountActions(auth: auth, wide: true, admin: admin)
-                else
-                  _AccountActions(auth: auth, wide: false, admin: admin),
+                  _AccountActions(auth: auth, wide: true, admin: admin),
+                ] else ...[
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: InkWell(
+                          onTap: () => Navigator.of(context)
+                              .pushNamedAndRemoveUntil('/', (_) => false),
+                          borderRadius: BorderRadius.circular(6),
+                          child: BrandLogo(admin: admin, compact: true),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerRight,
+                      child: _AccountActions(
+                          auth: auth, wide: false, admin: admin),
+                    ),
+                  ),
+                ],
               ],
             ),
             if (!wide) ...[
@@ -415,7 +436,7 @@ class _SiteFooter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final wide = MediaQuery.sizeOf(context).width >= AppTokens.mobileBreakpoint;
+    final wide = MediaQuery.sizeOf(context).width >= 900;
     final address = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -440,16 +461,23 @@ class _SiteFooter extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const BrandLogo(),
-                  const SizedBox(width: 28),
+                  const SizedBox(width: 24),
                   Expanded(
+                    flex: 3,
                     child: Text(strings.t('footerAbout'),
                         style: const TextStyle(
                             color: AppColors.muted, fontSize: 12.5)),
                   ),
-                  Expanded(child: address),
-                  Text(strings.t('copyright'),
-                      style: const TextStyle(
-                          color: AppColors.muted, fontSize: 12)),
+                  const SizedBox(width: 24),
+                  Expanded(flex: 2, child: address),
+                  const SizedBox(width: 24),
+                  Expanded(
+                    flex: 2,
+                    child: Text(strings.t('copyright'),
+                        textAlign: TextAlign.right,
+                        style: const TextStyle(
+                            color: AppColors.muted, fontSize: 12)),
+                  ),
                 ],
               )
             : Column(
