@@ -34,7 +34,7 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
     if (ok) {
       Navigator.of(context).pushNamedAndRemoveUntil(
-        auth.isAdmin ? '/admin' : '/main',
+        '/',
         (route) => false,
       );
     } else {

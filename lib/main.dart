@@ -22,7 +22,6 @@ import 'views/auth/splash_screen.dart';
 import 'views/booking/booking_screen.dart';
 import 'views/booking/my_appointments_screen.dart';
 import 'views/booking/payment_qr_screen.dart';
-import 'views/home/main_navigation.dart';
 import 'views/public/public_screens.dart';
 
 Future<void> main() async {
@@ -62,12 +61,15 @@ class BarberApp extends StatelessWidget {
         ],
         initialRoute: '/splash',
         routes: {
-          '/': (_) => const MainNavigation(),
+          '/': (_) => const HomeScreen(),
           '/splash': (_) => const SplashScreen(),
           '/main': (routeContext) {
             final args = ModalRoute.of(routeContext)?.settings.arguments;
             final tab = args is int ? args : 0;
-            return MainNavigation(initialIndex: tab);
+            if (tab == 1) return const BookingScreen();
+            if (tab == 2) return const MyAppointmentsScreen();
+            if (tab == 3) return const ProfileScreen();
+            return const HomeScreen();
           },
           '/login': (_) => const LoginScreen(),
           '/register': (_) => const RegisterScreen(),

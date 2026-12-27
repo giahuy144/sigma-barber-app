@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/localization/app_strings.dart';
 import '../../core/theme/app_tokens.dart';
+import '../../data/models/shop_info_model.dart';
+import '../../data/repositories/salon_repository.dart';
 import '../../view_models/auth_viewmodel.dart';
 
 /// Khung trang công khai theo Figma `sigma-barber`: header trắng, thanh điều
@@ -39,7 +41,9 @@ class PublicLayout extends StatelessWidget {
 
 /// Các mục điều hướng dùng chung cho header khách và quản trị.
 List<(String, String)> publicNavItems(AppStrings strings,
-        {bool admin = false}) =>
+        {bool admin = false,
+        bool isAdminUser = false,
+        bool isLoggedIn = false}) =>
     admin
         ? [
             (strings.t('adminNavAppointments'), '/admin'),
@@ -52,7 +56,10 @@ List<(String, String)> publicNavItems(AppStrings strings,
             (strings.t('navServices'), '/services'),
             (strings.t('navPricing'), '/pricing'),
             (strings.t('navProducts'), '/products'),
+            (strings.t('bookingTitle'), '/booking'),
             (strings.t('navAppointments'), '/appointments'),
+            if (isLoggedIn) ('Cá nhân', '/profile'),
+            if (isAdminUser) (strings.t('adminNavAppointments'), '/admin'),
           ];
 
 class _SiteHeader extends StatelessWidget {
@@ -66,7 +73,12 @@ class _SiteHeader extends StatelessWidget {
     final auth = context.watch<AuthViewModel>();
     final wide = MediaQuery.sizeOf(context).width >=
         AppTokens.desktopNavigationBreakpoint;
-    final links = publicNavItems(strings, admin: admin);
+    final links = publicNavItems(
+      strings,
+      admin: admin,
+      isAdminUser: auth.isAdmin,
+      isLoggedIn: auth.user != null,
+    );
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.canvas,
@@ -129,28 +141,39 @@ class _SiteHeader extends StatelessWidget {
                           auth: auth, wide: false, admin: admin),
                     ),
                   ),
-                ],
-              ],
-            ),
-            if (!wide) ...[
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: links
-                        .map((entry) => _NavLink(
-                              label: entry.$1,
-                              route: entry.$2,
-                              selected: currentRoute == entry.$2,
-                              compact: true,
+                  const SizedBox(width: 4),
+                  PopupMenuButton<String>(
+                    icon: const Icon(Icons.menu_rounded, color: AppColors.ink),
+                    tooltip: 'Menu',
+                    onSelected: (route) {
+                      if (route == currentRoute) return;
+                      if (route == '/') {
+                        Navigator.of(context)
+                            .pushNamedAndRemoveUntil('/', (_) => false);
+                      } else {
+                        Navigator.of(context).pushNamed(route);
+                      }
+                    },
+                    itemBuilder: (_) => links
+                        .map((entry) => PopupMenuItem<String>(
+                              value: entry.$2,
+                              child: Text(
+                                entry.$1,
+                                style: TextStyle(
+                                  fontWeight: currentRoute == entry.$2
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: currentRoute == entry.$2
+                                      ? AppColors.brand
+                                      : AppColors.ink,
+                                ),
+                              ),
                             ))
                         .toList(),
                   ),
-                ),
-              ),
-            ],
+                ],
+              ],
+            ),
           ],
         ),
       ),
@@ -437,16 +460,35 @@ class _SiteFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
     final wide = MediaQuery.sizeOf(context).width >= 900;
-    final address = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(strings.t('address'),
-            style: const TextStyle(
-                color: AppColors.ink, fontSize: 12.5, fontWeight: FontWeight.w500)),
-        const SizedBox(height: 4),
-        Text(strings.t('openHours'),
-            style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
-      ],
+    final shopFuture = context.read<SalonRepository>().getShopInfo();
+    final address = FutureBuilder<ShopInfoModel>(
+      future: shopFuture,
+      builder: (context, snapshot) {
+        final info = snapshot.data;
+        final addr = (info?.address.trim().isNotEmpty ?? false)
+            ? info!.address.trim()
+            : strings.t('address');
+        final phone = (info?.hotline.trim().isNotEmpty ?? false)
+            ? info!.hotline.trim()
+            : 'Đang cập nhật';
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Địa chỉ: $addr',
+                style: const TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w500)),
+            const SizedBox(height: 4),
+            Text('Hotline: $phone',
+                style: const TextStyle(
+                    color: AppColors.muted, fontSize: 12.5)),
+            const SizedBox(height: 4),
+            Text(strings.t('openHours'),
+                style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+          ],
+        );
+      },
     );
     return Container(
       width: double.infinity,
