@@ -249,6 +249,7 @@ class _HairstyleDialogState extends State<_HairstyleDialog> {
       name: _name.text.trim(),
       description: _description.text.trim(),
       imageUrl: _imageUrl,
+      tag: widget.hairstyle?.tag ?? 'Phổ biến',
     ));
   }
 
