@@ -12,6 +12,7 @@ import 'data/repositories/mock/mock_repositories.dart';
 import 'data/repositories/salon_repository.dart';
 import 'view_models/auth_viewmodel.dart';
 import 'views/admin/admin_dashboard_screen.dart';
+import 'views/admin/barbers_management_screen.dart';
 import 'views/admin/pricing_management_screen.dart';
 import 'views/admin/products_management_screen.dart';
 import 'views/admin/scan_screen.dart';
@@ -110,6 +111,12 @@ class BarberApp extends StatelessWidget {
             final auth = routeContext.read<AuthViewModel>();
             return auth.isAdmin
                 ? const ProductsManagementScreen()
+                : const LoginScreen();
+          },
+          '/admin/barbers': (routeContext) {
+            final auth = routeContext.read<AuthViewModel>();
+            return auth.isAdmin
+                ? const BarbersManagementScreen()
                 : const LoginScreen();
           },
           '/admin/scan': (routeContext) {

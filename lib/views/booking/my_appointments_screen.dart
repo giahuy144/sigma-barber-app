@@ -163,7 +163,10 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
     return PublicLayout(
       currentRoute: '/appointments',
       showFooter: false,
-      child: AnimatedBuilder(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: AnimatedBuilder(
         animation: _viewModel,
         builder: (context, _) {
           if (auth.user == null) {
@@ -234,6 +237,8 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
           );
         },
       ),
+    ),
+    ),
     );
   }
 }

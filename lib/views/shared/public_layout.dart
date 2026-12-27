@@ -53,6 +53,7 @@ List<(String, String)> publicNavItems(AppStrings strings,
             (strings.t('adminNavAppointments'), '/admin'),
             (strings.t('adminNavServices'), '/admin/pricing'),
             (strings.t('adminNavProducts'), '/admin/products'),
+            ('Thợ cắt tóc', '/admin/barbers'),
             (strings.t('navHome'), '/'),
           ]
         : [
@@ -82,6 +83,7 @@ class _BookingSubTabBar extends StatelessWidget {
       child: SiteContent(
         padding: const EdgeInsets.symmetric(horizontal: 24),
         child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             _SubTabButton(
               label: 'Đặt lịch',

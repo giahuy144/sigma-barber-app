@@ -155,7 +155,10 @@ class _BookingScreenState extends State<BookingScreen> {
     return PublicLayout(
       currentRoute: '/booking',
       showFooter: false,
-      child: AnimatedBuilder(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: AnimatedBuilder(
         animation: _viewModel,
         builder: (context, _) {
           final vm = _viewModel;
@@ -359,6 +362,8 @@ class _BookingScreenState extends State<BookingScreen> {
           );
         },
       ),
+    ),
+    ),
     );
   }
 }
