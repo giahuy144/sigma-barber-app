@@ -22,6 +22,8 @@ abstract class SalonRepository extends ChangeNotifier {
   Future<void> saveProduct(ProductModel product);
   Future<void> deleteProduct(String id);
   Future<List<HairstyleModel>> getHairstyles();
+  Future<void> saveHairstyle(HairstyleModel hairstyle);
+  Future<void> deleteHairstyle(String id);
   Future<List<BarberModel>> getBarbers();
   Future<List<BarberModel>> getAllBarbers();
   Future<void> saveBarber(BarberModel barber);

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -31,15 +32,36 @@ class LocalAssetImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final path = imagePath?.trim() ?? '';
-    final image = path.isEmpty
-        ? _placeholder()
-        : Image.asset(
-            path,
+    Widget image;
+    if (path.isEmpty) {
+      image = _placeholder();
+    } else if (path.startsWith('data:image/')) {
+      final comma = path.indexOf(',');
+      if (comma > 0) {
+        try {
+          final bytes = base64Decode(path.substring(comma + 1));
+          image = Image.memory(
+            bytes,
             width: width,
             height: height,
             fit: fit,
             errorBuilder: (context, error, stackTrace) => _placeholder(),
           );
+        } catch (_) {
+          image = _placeholder();
+        }
+      } else {
+        image = _placeholder();
+      }
+    } else {
+      image = Image.asset(
+        path,
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (context, error, stackTrace) => _placeholder(),
+      );
+    }
     return ClipRRect(borderRadius: borderRadius, child: image);
   }
 }

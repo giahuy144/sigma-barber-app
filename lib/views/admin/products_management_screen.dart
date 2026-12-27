@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/localization/app_strings.dart';
+import '../../core/utils/web_image_picker.dart';
 import '../../data/models/product_model.dart';
 import '../../data/repositories/salon_repository.dart';
 import '../../view_models/admin_viewmodel.dart';
+import '../shared/local_asset_image.dart';
 import '../shared/public_layout.dart';
 
 /// Quản lý sản phẩm — Figma chưa có frame riêng nên dùng cùng bố cục với
@@ -154,15 +156,18 @@ class _ProductsManagementBody extends StatelessWidget {
       'Phụ kiện',
       category,
     }.toList();
+    var imageUrl = product?.imageUrl ?? '';
+    String? imageError;
     final saved = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(
-            strings.t(product == null ? 'addProduct' : 'editProduct')),
-        content: SizedBox(
-          width: 520,
-          child: Form(
-            key: key,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: Text(
+              strings.t(product == null ? 'addProduct' : 'editProduct')),
+          content: SizedBox(
+            width: 520,
+            child: Form(
+              key: key,
             child: SingleChildScrollView(
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 TextFormField(
@@ -209,6 +214,51 @@ class _ProductsManagementBody extends StatelessWidget {
                   },
                   onChanged: (value) => price = value,
                 ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        try {
+                          setDialogState(() => imageError = null);
+                          final picked = await pickImageAsDataUrl();
+                          if (picked != null) {
+                            setDialogState(() => imageUrl = picked);
+                          }
+                        } catch (e) {
+                          setDialogState(() => imageError =
+                              e.toString().replaceFirst('Exception: ', ''));
+                        }
+                      },
+                      icon: const Icon(Icons.upload_file_rounded, size: 18),
+                      label: Text(imageUrl.isEmpty ? 'Chọn ảnh' : 'Đổi ảnh'),
+                    ),
+                    if (imageUrl.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: () => setDialogState(() => imageUrl = ''),
+                        child: const Text('Xoá ảnh',
+                            style: TextStyle(color: AppColors.error)),
+                      ),
+                    ],
+                  ],
+                ),
+                if (imageError != null) ...[
+                  const SizedBox(height: 6),
+                  Text(imageError!,
+                      style: const TextStyle(
+                          color: AppColors.error, fontSize: 12)),
+                ],
+                if (imageUrl.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  LocalAssetImage(
+                    imagePath: imageUrl,
+                    height: 120,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ],
               ]),
             ),
           ),
@@ -226,6 +276,7 @@ class _ProductsManagementBody extends StatelessWidget {
           ),
         ],
       ),
+      ),
     );
     if (saved != true) return;
     final updated = ProductModel(
@@ -234,7 +285,7 @@ class _ProductsManagementBody extends StatelessWidget {
       description: description.trim(),
       category: category,
       price: int.parse(price),
-      imageUrl: product?.imageUrl ?? '',
+      imageUrl: imageUrl,
       isActive: product?.isActive ?? true,
     );
     final ok = await model.saveProduct(updated);

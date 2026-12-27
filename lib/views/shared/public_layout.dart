@@ -46,10 +46,10 @@ List<(String, String)> publicNavItems(AppStrings strings,
         bool isLoggedIn = false}) =>
     admin
         ? [
-            (strings.t('adminNavAppointments'), '/admin'),
             ('Dịch vụ & bảng giá', '/admin/pricing'),
             (strings.t('adminNavProducts'), '/admin/products'),
             ('Thợ cắt tóc', '/admin/barbers'),
+            ('Kiểu tóc', '/admin/hairstyles'),
           ]
         : [
             (strings.t('navHome'), '/'),

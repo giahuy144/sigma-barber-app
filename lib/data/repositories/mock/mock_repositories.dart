@@ -232,6 +232,25 @@ class MockSalonRepository extends SalonRepository {
   }
 
   @override
+  Future<void> saveHairstyle(HairstyleModel hairstyle) async {
+    await _load();
+    final index = _hairstyles!.indexWhere((item) => item.id == hairstyle.id);
+    if (index >= 0) {
+      _hairstyles![index] = hairstyle;
+    } else {
+      _hairstyles!.add(hairstyle);
+    }
+    notifyListeners();
+  }
+
+  @override
+  Future<void> deleteHairstyle(String id) async {
+    await _load();
+    _hairstyles!.removeWhere((item) => item.id == id);
+    notifyListeners();
+  }
+
+  @override
   Future<List<BarberModel>> getBarbers() async {
     await _load();
     return _barbers!.where((barber) => barber.isActive).toList();
