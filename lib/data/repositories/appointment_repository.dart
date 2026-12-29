@@ -8,6 +8,13 @@ abstract class AppointmentRepository {
   Future<void> reschedule(
       AppointmentModel appointment, String date, String time);
   Stream<List<AppointmentModel>> watchAll(String status);
+  Future<void> offerDyeQuote(
+    String appointmentId, {
+    required int bleachPasses,
+    required int totalPrice,
+    required int durationMinutes,
+    String notes = '',
+  });
   Future<void> confirm(String id);
   Future<void> reject(String id, String reason);
   Future<void> complete(String id);

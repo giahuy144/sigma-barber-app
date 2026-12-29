@@ -3,7 +3,7 @@
 class ServiceModel {
   final String id, name, imageUrl, description, category;
   final int price, durationMinutes;
-  final bool isActive;
+  final bool isActive, requiresConsultation;
 
   const ServiceModel({
     required this.id,
@@ -14,6 +14,7 @@ class ServiceModel {
     this.description = '',
     this.category = 'Cắt',
     this.isActive = true,
+    this.requiresConsultation = false,
   });
 
   factory ServiceModel.fromMap(String id, Map<String, dynamic> m) =>
@@ -26,6 +27,7 @@ class ServiceModel {
         description: m['description'] ?? '',
         category: m['category'] ?? 'Cắt',
         isActive: m['isActive'] ?? true,
+        requiresConsultation: m['requiresConsultation'] ?? false,
       );
 
   Map<String, dynamic> toMap() => {
@@ -36,6 +38,7 @@ class ServiceModel {
         'description': description,
         'category': category,
         'isActive': isActive,
+        'requiresConsultation': requiresConsultation,
       };
 
   ServiceModel copyWith({
