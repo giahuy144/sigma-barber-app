@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -18,7 +19,7 @@ class ScanScreen extends StatefulWidget {
 class _ScanScreenState extends State<ScanScreen> {
   late final MobileScannerController _controller;
   final _manualController = TextEditingController();
-  bool _handled = false;
+  bool _hasScanned = false;
 
   @override
   void initState() {
@@ -37,9 +38,9 @@ class _ScanScreenState extends State<ScanScreen> {
   }
 
   void _finish(String rawCode) {
-    final code = rawCode.trim();
-    if (code.isEmpty || _handled) return;
-    _handled = true;
+    final code = rawCode.trim().toUpperCase();
+    if (code.isEmpty || _hasScanned || !mounted) return;
+    _hasScanned = true;
     Navigator.of(context).pop(code);
   }
 
@@ -72,10 +73,21 @@ class _ScanScreenState extends State<ScanScreen> {
         backgroundColor: Colors.black,
         title: const Text('Quét QR check-in'),
         actions: [
-          IconButton(
-            tooltip: 'Bật/tắt đèn flash',
-            icon: const Icon(Icons.flash_on_rounded),
-            onPressed: () => _controller.toggleTorch(),
+          ValueListenableBuilder<MobileScannerState>(
+            valueListenable: _controller,
+            builder: (context, state, _) {
+              final isOn = state.torchState == TorchState.on;
+              return IconButton(
+                tooltip: isOn ? 'Tắt đèn flash' : 'Bật đèn flash',
+                icon: Icon(
+                  isOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+                  color: isOn ? AppColors.brand : AppColors.ink,
+                ),
+                onPressed: state.isInitialized
+                    ? () => _controller.toggleTorch()
+                    : null,
+              );
+            },
           ),
         ],
       ),
@@ -162,6 +174,7 @@ class _ScanScreenState extends State<ScanScreen> {
                         child: TextField(
                           controller: _manualController,
                           textCapitalization: TextCapitalization.characters,
+                          inputFormatters: const [_UpperCaseTextFormatter()],
                           textInputAction: TextInputAction.done,
                           onSubmitted: (_) => _submitManual(),
                           decoration: const InputDecoration(
@@ -188,6 +201,18 @@ class _ScanScreenState extends State<ScanScreen> {
         ],
       ),
     );
+  }
+}
+
+class _UpperCaseTextFormatter extends TextInputFormatter {
+  const _UpperCaseTextFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    return newValue.copyWith(text: newValue.text.toUpperCase());
   }
 }
 

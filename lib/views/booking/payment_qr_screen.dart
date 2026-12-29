@@ -7,14 +7,16 @@ import '../../core/constants/app_constants.dart';
 import '../../core/utils/format_utils.dart';
 import '../../data/models/appointment_model.dart';
 import '../../data/repositories/booking_repository.dart';
+import '../../data/repositories/salon_repository.dart';
 import '../../view_models/payment_viewmodel.dart';
 
 /// Màn hình thanh toán chuyển khoản qua VietQR động (TV2).
 ///
-/// Nhận [appointmentId] của đơn đang giữ chỗ (`awaiting_payment`), hiển thị
+/// Nhận [appointmentId] của đơn đang giữ chỗ (`awaiting_payment`) qua
+/// constructor hoặc `ModalRoute.of(context)?.settings.arguments`, hiển thị
 /// VietQR + thông tin chuyển khoản + đồng hồ đếm ngược 10 phút.
 class PaymentQrScreen extends StatefulWidget {
-  const PaymentQrScreen({super.key, required this.appointmentId});
+  const PaymentQrScreen({super.key, this.appointmentId = ''});
 
   final String appointmentId;
 
@@ -23,20 +25,48 @@ class PaymentQrScreen extends StatefulWidget {
 }
 
 class _PaymentQrScreenState extends State<PaymentQrScreen> {
-  late final PaymentViewModel _viewModel;
+  PaymentViewModel? _viewModel;
+  bool _initialized = false;
 
   @override
-  void initState() {
-    super.initState();
-    _viewModel = PaymentViewModel(
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_initialized) return;
+    _initialized = true;
+    final resolvedId = _resolveAppointmentId();
+    final vm = PaymentViewModel(
       context.read<BookingRepository>(),
-      widget.appointmentId,
+      resolvedId,
     )..load();
+    _viewModel = vm;
+    _loadHotline(vm);
+  }
+
+  String _resolveAppointmentId() {
+    final direct = widget.appointmentId.trim();
+    if (direct.isNotEmpty) return direct;
+    final args = ModalRoute.of(context)?.settings.arguments;
+    if (args is String) return args.trim();
+    if (args is Map) {
+      final value = args['appointmentId'];
+      if (value != null) return value.toString().trim();
+    }
+    return '';
+  }
+
+  Future<void> _loadHotline(PaymentViewModel vm) async {
+    try {
+      final salon = context.read<SalonRepository>();
+      final info = await salon.getShopInfo();
+      vm.setShopHotline(info.hotline);
+    } catch (_) {
+      // Không chặn luồng thanh toán nếu chưa đọc được hotline.
+    }
   }
 
   @override
   void dispose() {
-    _viewModel.dispose();
+    _viewModel?.dispose();
     super.dispose();
   }
 
@@ -65,13 +95,15 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
   }
 
   Future<void> _confirmTransfer() async {
-    final ok = await _viewModel.confirmTransfer();
+    final vm = _viewModel;
+    if (vm == null) return;
+    final ok = await vm.confirmTransfer();
     if (!mounted) return;
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(_viewModel.error ?? 'Không thể gửi xác nhận chuyển khoản.'),
+          duration: const Duration(seconds: 6),
+          content: Text(vm.error ?? 'Không thể gửi xác nhận chuyển khoản.'),
         ),
       );
       return;
@@ -86,6 +118,8 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
   }
 
   Future<void> _cancelHold() async {
+    final vm = _viewModel;
+    if (vm == null) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -111,47 +145,57 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
       ),
     );
     if (confirmed != true) return;
-    final ok = await _viewModel.cancelHold();
+    final ok = await vm.cancelHold();
     if (!mounted) return;
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_viewModel.error ?? 'Không thể hủy giữ chỗ.')),
+        SnackBar(content: Text(vm.error ?? 'Không thể hủy giữ chỗ.')),
       );
       return;
     }
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Đã hủy giữ chỗ.')),
     );
-    _goToBooking();
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop(true);
+    } else {
+      _goToBooking();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final vm = _viewModel;
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(title: const Text('Thanh toán chuyển khoản')),
-      body: AnimatedBuilder(
-        animation: _viewModel,
-        builder: (context, _) {
-          if (_viewModel.isLoading && _viewModel.appointment == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final item = _viewModel.appointment;
-          if (item == null) {
-            return _MissingAppointment(
-              message:
-                  _viewModel.error ?? 'Không tìm thấy thông tin đơn giữ chỗ.',
-              onRetry: _viewModel.load,
-            );
-          }
-          return _buildContent(context, item);
-        },
-      ),
+      body: vm == null
+          ? const Center(child: CircularProgressIndicator())
+          : AnimatedBuilder(
+              animation: vm,
+              builder: (context, _) {
+                if (vm.isLoading && vm.appointment == null) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final item = vm.appointment;
+                if (item == null) {
+                  return _MissingAppointment(
+                    message: vm.error ??
+                        'Không tìm thấy thông tin đơn giữ chỗ.',
+                    onRetry: vm.load,
+                  );
+                }
+                return _buildContent(context, vm, item);
+              },
+            ),
     );
   }
 
-  Widget _buildContent(BuildContext context, AppointmentModel item) {
-    final vm = _viewModel;
+  Widget _buildContent(
+    BuildContext context,
+    PaymentViewModel vm,
+    AppointmentModel item,
+  ) {
     final isCancelled = item.status == 'cancelled' || item.status == 'no_show';
     final disableActions =
         vm.isBusy || vm.isExpired || vm.isAwaitingAdmin || isCancelled;
@@ -171,9 +215,9 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
         Center(
           child: _VietQrImage(
             url: vm.vietQrUrl,
-            accountNo: AppConstants.accountNo,
-            onCopyAccountNo: () =>
-                _copy(AppConstants.accountNo, 'số tài khoản'),
+            amountToPay: vm.amountToPay,
+            transferContent: vm.transferContent,
+            onCopyAccountNo: () => _copy(AppConstants.accountNo, 'số tài khoản'),
           ),
         ),
         const SizedBox(height: 16),
@@ -181,8 +225,8 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
           amountToPay: vm.amountToPay,
           transferContent: vm.transferContent,
           onCopyAccountNo: () => _copy(AppConstants.accountNo, 'số tài khoản'),
-          onCopyContent: () =>
-              _copy(vm.transferContent, 'nội dung chuyển khoản'),
+          onCopyAmount: () => _copy('${vm.amountToPay}', 'số tiền'),
+          onCopyContent: () => _copy(vm.transferContent, 'nội dung chuyển khoản'),
         ),
         const SizedBox(height: 18),
         SizedBox(
@@ -266,8 +310,9 @@ class _CountdownCard extends StatelessWidget {
       return const _BannerCard(
         icon: Icons.timer_off_outlined,
         color: AppColors.error,
-        title: 'Đã hết thời gian giữ chỗ (10 phút)',
-        subtitle: 'Vui lòng đặt lịch lại để giữ khung giờ mới.',
+        title: 'Hết hạn giữ chỗ',
+        subtitle:
+            'Đã hết 10 phút giữ chỗ. Vui lòng quay lại để chọn khung giờ khác.',
       );
     }
     return Container(
@@ -452,12 +497,14 @@ class _BookingBrief extends StatelessWidget {
 class _VietQrImage extends StatelessWidget {
   const _VietQrImage({
     required this.url,
-    required this.accountNo,
+    required this.amountToPay,
+    required this.transferContent,
     required this.onCopyAccountNo,
   });
 
   final String url;
-  final String accountNo;
+  final int amountToPay;
+  final String transferContent;
   final VoidCallback onCopyAccountNo;
 
   @override
@@ -470,7 +517,8 @@ class _VietQrImage extends StatelessWidget {
         height: 250,
         fit: BoxFit.contain,
         errorBuilder: (context, error, stackTrace) => _BankFallbackCard(
-          accountNo: accountNo,
+          amountToPay: amountToPay,
+          transferContent: transferContent,
           onCopyAccountNo: onCopyAccountNo,
         ),
         loadingBuilder: (context, child, loadingProgress) {
@@ -490,78 +538,63 @@ class _VietQrImage extends StatelessWidget {
 
 class _BankFallbackCard extends StatelessWidget {
   const _BankFallbackCard({
-    required this.accountNo,
+    required this.amountToPay,
+    required this.transferContent,
     required this.onCopyAccountNo,
   });
 
-  final String accountNo;
+  final int amountToPay;
+  final String transferContent;
   final VoidCallback onCopyAccountNo;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 250,
-      height: 250,
+      width: 280,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.line),
       ),
-      child: Center(
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: Alignment.center,
-          child: SizedBox(
-            width: 216,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Icon(Icons.qr_code_2_rounded,
-                    size: 44, color: AppColors.brand),
-                const SizedBox(height: 8),
-                const Text(
-                  'Không tải được ảnh VietQR',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13.5,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'Vui lòng chuyển khoản theo thông tin bên dưới:',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.muted, fontSize: 11.5),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  accountNo,
-                  style: const TextStyle(
-                    color: AppColors.brand,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: onCopyAccountNo,
-                  icon: const Icon(Icons.copy_rounded, size: 16),
-                  label: const Text('Sao chép STK'),
-                  style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 38),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    textStyle: const TextStyle(
-                        fontSize: 12.5, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.qr_code_2_rounded, size: 40, color: AppColors.brand),
+          const SizedBox(height: 6),
+          const Text(
+            'Không tải được ảnh VietQR',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: AppColors.ink,
+              fontWeight: FontWeight.w700,
+              fontSize: 13.5,
             ),
           ),
-        ),
+          const SizedBox(height: 10),
+          _InfoLine(label: 'Ngân hàng', value: AppConstants.bankName),
+          _InfoLine(label: 'STK', value: AppConstants.accountNo),
+          _InfoLine(label: 'Chủ TK', value: AppConstants.accountName),
+          _InfoLine(
+            label: 'Số tiền',
+            value: formatCurrency(amountToPay),
+            valueColor: AppColors.brand,
+            bold: true,
+          ),
+          _InfoLine(label: 'Nội dung CK', value: transferContent),
+          const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: onCopyAccountNo,
+            icon: const Icon(Icons.copy_rounded, size: 16),
+            label: const Text('Sao chép STK'),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 38),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              textStyle:
+                  const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -572,12 +605,14 @@ class _TransferInfoCard extends StatelessWidget {
     required this.amountToPay,
     required this.transferContent,
     required this.onCopyAccountNo,
+    required this.onCopyAmount,
     required this.onCopyContent,
   });
 
   final int amountToPay;
   final String transferContent;
   final VoidCallback onCopyAccountNo;
+  final VoidCallback onCopyAmount;
   final VoidCallback onCopyContent;
 
   @override
@@ -647,8 +682,17 @@ class _TransferInfoCard extends StatelessWidget {
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 38),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  textStyle: const TextStyle(
-                      fontSize: 12.5, fontWeight: FontWeight.w600),
+                  textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: onCopyAmount,
+                icon: const Icon(Icons.copy_rounded, size: 15),
+                label: const Text('Sao chép số tiền'),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 38),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
               ),
               ElevatedButton.icon(
@@ -658,8 +702,7 @@ class _TransferInfoCard extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size(0, 38),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  textStyle: const TextStyle(
-                      fontSize: 12.5, fontWeight: FontWeight.w700),
+                  textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
                 ),
               ),
             ],

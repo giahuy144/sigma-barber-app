@@ -1,10 +1,19 @@
+import 'dart:math';
+
 import 'package:intl/intl.dart';
 
 import '../constants/app_constants.dart';
 
+const String _bookingCodeChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+final Random _bookingCodeRandom = Random();
+
 // ---------------------------------------------------------------------------
 // Tiền tệ & thời gian
 // ---------------------------------------------------------------------------
+
+/// Định dạng tiền VNĐ: `150.000 đ`.
+String formatCurrency(int amount) =>
+    '${NumberFormat('#,###', 'vi_VN').format(amount)} đ';
 
 /// Định dạng tiền VNĐ: `180.000 ₫`.
 String formatVnd(num amount) =>
@@ -15,6 +24,14 @@ String formatDate(DateTime date) => DateFormat('dd/MM/yyyy').format(date);
 
 /// Ngày dạng `yyyy-MM-dd` (dùng cho Firestore / slotId).
 String formatDateKey(DateTime date) => DateFormat('yyyy-MM-dd').format(date);
+
+/// Chuyển chuỗi ngày `yyyy-MM-dd` sang dạng hiển thị `dd/MM/yyyy`.
+String formatDisplayDate(String yyyyMmDd) {
+  final trimmed = yyyyMmDd.trim();
+  final parsed = DateTime.tryParse(trimmed);
+  if (parsed == null) return trimmed;
+  return formatDate(parsed);
+}
 
 /// Giờ dạng `HH:mm`.
 String formatTime(DateTime time) => DateFormat('HH:mm').format(time);
@@ -35,10 +52,21 @@ String formatCountdown(Duration remaining) {
 // Mã đặt lịch & URL VietQR
 // ---------------------------------------------------------------------------
 
-/// Sinh mã đặt lịch dạng `DLxxxxxx` (DL + 6 chữ số).
+/// Sinh mã đặt lịch gồm tiền tố `DL` + 6 ký tự in hoa/số ngẫu nhiên
+/// (loại bỏ các ký tự dễ nhầm `0, O, 1, I`).
 String generateBookingCode([DateTime? at]) {
-  final time = at ?? DateTime.now();
-  return 'DL${DateFormat('HHmmss').format(time)}';
+  final buffer = StringBuffer('DL');
+  for (var i = 0; i < 6; i++) {
+    final index = _bookingCodeRandom.nextInt(_bookingCodeChars.length);
+    buffer.write(_bookingCodeChars[index]);
+  }
+  return buffer.toString();
+}
+
+/// Dựng nội dung chuyển khoản chuẩn theo mã đặt lịch và hình thức thanh toán.
+String buildTransferNote(String bookingCode, String paymentOption) {
+  final suffix = paymentOption == 'deposit_30' ? 'COC30' : 'FULL';
+  return '$bookingCode $suffix';
 }
 
 /// Dựng URL ảnh VietQR động từ thông tin tài khoản.
@@ -46,15 +74,17 @@ String generateBookingCode([DateTime? at]) {
 /// Ví dụ:
 /// `https://img.vietqr.io/image/970422-0123456789-compact2.png?amount=180000&addInfo=DL123456%20FULL&accountName=SIGMA%20BARBER`
 String buildVietQrUrl({
-  required String bankId,
-  required String accountNo,
   required int amount,
-  required String addInfo,
+  String? transferNote,
+  String? addInfo,
+  String bankId = AppConstants.bankId,
+  String accountNo = AppConstants.accountNo,
   String accountName = kBankAccountName,
   String template = AppConstants.vietQrTemplate,
   String baseUrl = 'https://img.vietqr.io/image',
 }) {
-  final encodedInfo = Uri.encodeQueryComponent(addInfo);
+  final note = (transferNote ?? addInfo ?? '').trim();
+  final encodedInfo = Uri.encodeQueryComponent(note);
   final encodedName = Uri.encodeQueryComponent(accountName);
   return '$baseUrl/$bankId-$accountNo-$template.png'
       '?amount=$amount&addInfo=$encodedInfo&accountName=$encodedName';

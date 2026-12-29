@@ -21,18 +21,10 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  late final HomeViewModel _viewModel;
   final _searchController = TextEditingController();
 
   @override
-  void initState() {
-    super.initState();
-    _viewModel = HomeViewModel(context.read<SalonRepository>())..load();
-  }
-
-  @override
   void dispose() {
-    _viewModel.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -92,88 +84,91 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
-      body: AnimatedBuilder(
-        animation: _viewModel,
-        builder: (context, _) {
-          if (_viewModel.isLoading &&
-              _viewModel.services.isEmpty &&
-              _viewModel.shopInfo == null) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (_viewModel.error != null &&
-              _viewModel.services.isEmpty &&
-              _viewModel.shopInfo == null) {
-            return _ErrorState(
-              message: _viewModel.error!,
-              onRetry: _viewModel.load,
+      body: ChangeNotifierProvider<HomeViewModel>(
+        create: (context) =>
+            HomeViewModel(context.read<SalonRepository>())..loadHomeData(),
+        child: Consumer<HomeViewModel>(
+          builder: (context, viewModel, _) {
+            if (viewModel.isLoading &&
+                viewModel.services.isEmpty &&
+                viewModel.shopInfo == null) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            if (viewModel.errorMessage != null &&
+                viewModel.services.isEmpty &&
+                viewModel.shopInfo == null) {
+              return _ErrorState(
+                message: viewModel.errorMessage!,
+                onRetry: viewModel.loadHomeData,
+              );
+            }
+            return RefreshIndicator(
+              color: AppColors.brand,
+              backgroundColor: AppColors.surface,
+              onRefresh: viewModel.loadHomeData,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.only(bottom: 28),
+                children: [
+                  // 1. Banner + thẻ giới thiệu tiệm
+                  _HeroBanner(
+                    shopInfo: viewModel.shopInfo,
+                    onBookNow: () => _openBooking(),
+                  ),
+                  if (viewModel.shopInfo != null)
+                    _ShopInfoCard(shopInfo: viewModel.shopInfo!),
+                  const SizedBox(height: 24),
+                  // 2. Kiểu tóc nam lướt ngang
+                  const _SectionHeader(
+                    title: 'Kiểu tóc nam',
+                    subtitle:
+                        'Tham khảo kiểu tóc hợp khuôn mặt, dễ chăm mỗi ngày',
+                  ),
+                  const SizedBox(height: 12),
+                  _HairstyleStrip(hairstyles: viewModel.hairstyles),
+                  const SizedBox(height: 24),
+                  // 3. Tìm kiếm + danh sách dọc gói dịch vụ
+                  const _SectionHeader(
+                    title: 'Gói dịch vụ & bảng giá',
+                    subtitle: 'Chọn gói phù hợp và đặt lịch ngay',
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: viewModel.setSearchQuery,
+                      textInputAction: TextInputAction.search,
+                      decoration: InputDecoration(
+                        hintText: 'Tìm kiếm dịch vụ...',
+                        prefixIcon: const Icon(Icons.search_rounded),
+                        suffixIcon: viewModel.searchQuery.isEmpty
+                            ? null
+                            : IconButton(
+                                tooltip: 'Xóa tìm kiếm',
+                                icon: const Icon(Icons.close_rounded),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  viewModel.setSearchQuery('');
+                                },
+                              ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (viewModel.filteredServices.isEmpty)
+                    const _EmptyServices()
+                  else
+                    ...viewModel.filteredServices.map(
+                      (service) => _ServiceCard(
+                        service: service,
+                        onBookNow: () => _openBooking(serviceId: service.id),
+                      ),
+                    ),
+                ],
+              ),
             );
-          }
-          return RefreshIndicator(
-            color: AppColors.brand,
-            backgroundColor: AppColors.surface,
-            onRefresh: _viewModel.load,
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.only(bottom: 28),
-              children: [
-                // 1. Banner + thẻ giới thiệu tiệm
-                _HeroBanner(
-                  shopInfo: _viewModel.shopInfo,
-                  onBookNow: () => _openBooking(),
-                ),
-                if (_viewModel.shopInfo != null)
-                  _ShopInfoCard(shopInfo: _viewModel.shopInfo!),
-                const SizedBox(height: 24),
-                // 2. Kiểu tóc nam lướt ngang
-                const _SectionHeader(
-                  title: 'Kiểu tóc nam',
-                  subtitle:
-                      'Tham khảo kiểu tóc hợp khuôn mặt, dễ chăm mỗi ngày',
-                ),
-                const SizedBox(height: 12),
-                _HairstyleStrip(hairstyles: _viewModel.hairstyles),
-                const SizedBox(height: 24),
-                // 3. Tìm kiếm + danh sách dọc gói dịch vụ
-                const _SectionHeader(
-                  title: 'Gói dịch vụ & bảng giá',
-                  subtitle: 'Chọn gói phù hợp và đặt lịch ngay',
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: _viewModel.setQuery,
-                    textInputAction: TextInputAction.search,
-                    decoration: InputDecoration(
-                      hintText: 'Tìm kiếm dịch vụ...',
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      suffixIcon: _viewModel.query.isEmpty
-                          ? null
-                          : IconButton(
-                              tooltip: 'Xóa tìm kiếm',
-                              icon: const Icon(Icons.close_rounded),
-                              onPressed: () {
-                                _searchController.clear();
-                                _viewModel.setQuery('');
-                              },
-                            ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                if (_viewModel.filteredServices.isEmpty)
-                  const _EmptyServices()
-                else
-                  ..._viewModel.filteredServices.map(
-                    (service) => _ServiceCard(
-                      service: service,
-                      onBookNow: () => _openBooking(serviceId: service.id),
-                    ),
-                  ),
-              ],
-            ),
-          );
-        },
+          },
+        ),
       ),
     );
   }
@@ -585,7 +580,7 @@ class _ServiceCard extends StatelessWidget {
                           ],
                         ),
                         Text(
-                          formatVnd(service.price),
+                          formatCurrency(service.price),
                           style: const TextStyle(
                             color: AppColors.brand,
                             fontSize: 15,

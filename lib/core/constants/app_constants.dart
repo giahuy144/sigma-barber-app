@@ -8,13 +8,19 @@ class AppConstants {
 
   // --- Giữ chỗ & thanh toán -------------------------------------------------
   /// Thời gian giữ chỗ (phút).
-  static const int holdMinutes = 10;
+  static const int holdDurationMinutes = 10;
+
+  /// Alias tương thích ngược cho code hiện có.
+  static const int holdMinutes = holdDurationMinutes;
 
   /// Tỷ lệ đặt cọc (30%).
   static const double depositRate = 0.3;
 
   /// Mốc hủy miễn phí (giờ): hủy trước >= 2 giờ hoàn 100% số tiền đã chuyển.
-  static const int freeCancelHours = 2;
+  static const int freeCancelBeforeHours = 2;
+
+  /// Alias tương thích ngược cho code hiện có.
+  static const int freeCancelHours = freeCancelBeforeHours;
 
   /// Tỷ lệ tiệm giữ lại khi hủy dưới 2 giờ (30% giá trị đơn).
   static const double lateCancelRetentionRate = 0.3;

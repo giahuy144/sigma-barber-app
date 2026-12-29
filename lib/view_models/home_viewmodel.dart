@@ -11,16 +11,17 @@ class HomeViewModel extends ChangeNotifier {
 
   final SalonRepository _salon;
 
+  bool isLoading = false;
+  String? errorMessage;
   ShopInfoModel? shopInfo;
   List<HairstyleModel> hairstyles = const [];
   List<ServiceModel> services = const [];
-  bool isLoading = false;
-  String? error;
-  String query = '';
+  String searchQuery = '';
+  bool _disposed = false;
 
-  /// Danh sách dịch vụ sau khi lọc theo [query].
+  /// Danh sách dịch vụ sau khi lọc theo [searchQuery] (không phân biệt hoa/thường).
   List<ServiceModel> get filteredServices {
-    final keyword = query.trim().toLowerCase();
+    final keyword = searchQuery.trim().toLowerCase();
     if (keyword.isEmpty) return services;
     return services
         .where((service) =>
@@ -30,30 +31,48 @@ class HomeViewModel extends ChangeNotifier {
         .toList();
   }
 
-  Future<void> load() async {
+  /// Tải song song thông tin tiệm, danh sách kiểu tóc và gói dịch vụ.
+  Future<void> loadHomeData() async {
     isLoading = true;
-    error = null;
-    notifyListeners();
+    errorMessage = null;
+    _safeNotify();
     try {
-      final results = await Future.wait([
+      final results = await Future.wait<dynamic>([
         _salon.getShopInfo(),
         _salon.getHairstyles(),
         _salon.getServices(),
       ]);
+      if (_disposed) return;
       shopInfo = results[0] as ShopInfoModel;
       hairstyles = results[1] as List<HairstyleModel>;
       services = results[2] as List<ServiceModel>;
     } catch (exception) {
-      error = exception.toString().replaceFirst('Exception: ', '');
+      if (_disposed) return;
+      errorMessage = exception.toString().replaceFirst('Exception: ', '');
     } finally {
-      isLoading = false;
+      if (!_disposed) {
+        isLoading = false;
+        _safeNotify();
+      }
+    }
+  }
+
+  /// Cập nhật từ khóa tìm kiếm để lọc dịch vụ theo thời gian thực.
+  void setSearchQuery(String query) {
+    if (searchQuery == query) return;
+    searchQuery = query;
+    _safeNotify();
+  }
+
+  void _safeNotify() {
+    if (!_disposed) {
       notifyListeners();
     }
   }
 
-  void setQuery(String value) {
-    if (query == value) return;
-    query = value;
-    notifyListeners();
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
   }
 }

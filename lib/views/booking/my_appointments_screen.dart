@@ -23,7 +23,6 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
   late final MyAppointmentsViewModel _viewModel;
   int _tab = 0;
   String? _watchedUid;
-  String? _cancellingId;
 
   @override
   void initState() {
@@ -46,22 +45,11 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
       };
 
   Future<void> _confirmCancel(AppointmentModel appointment) async {
-    final now = DateTime.now();
-    final appointmentTime =
-        parseAppointmentDateTime(appointment.date, appointment.timeSlot) ?? now;
-    final until = appointmentTime.difference(now);
-    final withinFreeWindow =
-        until >= const Duration(hours: AppConstants.freeCancelHours);
-    final retained = calculateRetainedAmount(
-      paidAmount: appointment.paidAmount,
-      totalPrice: appointment.totalPrice,
-      untilAppointment: until,
-    );
-    final refund = calculateRefundAmount(
-      paidAmount: appointment.paidAmount,
-      totalPrice: appointment.totalPrice,
-      untilAppointment: until,
-    );
+    final estimate = _viewModel.calculateExpectedRefund(appointment);
+    final until = estimate.untilAppointment;
+    final withinFreeWindow = estimate.isFreeCancel;
+    final retained = estimate.retainedAmount;
+    final refund = estimate.refundAmount;
 
     final timeText = until.isNegative
         ? 'Giờ hẹn đã qua.'
@@ -126,24 +114,13 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
     );
     if (confirmed != true || !mounted) return;
 
-    setState(() => _cancellingId = appointment.id);
-    try {
-      await _viewModel.cancel(appointment);
-      if (!mounted) return;
+    await _viewModel.cancelAppointment(appointment);
+    if (!mounted) return;
+    final message = _viewModel.actionMessage;
+    if (message != null && message.isNotEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Đã hủy lịch ${appointment.bookingCode}.')),
+        SnackBar(content: Text(message)),
       );
-    } catch (exception) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Không thể hủy lịch: ${exception.toString().replaceFirst('Exception: ', '')}',
-          ),
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _cancellingId = null);
     }
   }
 
@@ -229,7 +206,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                       ...items.map(
                         (item) => _AppointmentCard(
                           appointment: item,
-                          cancelling: _cancellingId == item.id,
+                          cancelling: _viewModel.cancellingId == item.id,
                           onCancel: () => _confirmCancel(item),
                         ),
                       ),
@@ -268,6 +245,9 @@ class _AppointmentCard extends StatelessWidget {
         .map((item) => item['name']?.toString() ?? '')
         .where((name) => name.isNotEmpty)
         .join(' · ');
+    final timeRange = appointment.endTime.trim().isNotEmpty
+        ? '${appointment.timeSlot} - ${appointment.endTime}'
+        : appointment.timeSlot;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
@@ -316,7 +296,7 @@ class _AppointmentCard extends StatelessWidget {
           const SizedBox(height: 8),
           _MetaRow(
             icon: Icons.calendar_today_outlined,
-            text: '${appointment.timeSlot} · ${appointment.date}',
+            text: '$timeRange · ${formatDisplayDate(appointment.date)}',
           ),
           const SizedBox(height: 4),
           _MetaRow(

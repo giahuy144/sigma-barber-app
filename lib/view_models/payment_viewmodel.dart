@@ -10,10 +10,15 @@ import '../data/repositories/booking_repository.dart';
 /// ViewModel cho màn Thanh toán QR: theo dõi đơn giữ chỗ, đếm ngược thời gian
 /// giữ chỗ, xác nhận đã chuyển khoản và hủy giữ chỗ.
 class PaymentViewModel extends ChangeNotifier {
-  PaymentViewModel(this._booking, this.appointmentId);
+  PaymentViewModel(
+    this._booking,
+    this.appointmentId, {
+    String shopHotline = '',
+  }) : _shopHotline = shopHotline.trim();
 
   final BookingRepository _booking;
   final String appointmentId;
+  String _shopHotline;
 
   StreamSubscription<AppointmentModel>? _subscription;
   Timer? _timer;
@@ -23,27 +28,40 @@ class PaymentViewModel extends ChangeNotifier {
   bool isExpired = false;
   String? error;
   Duration remaining = Duration.zero;
+  bool _disposed = false;
+
+  /// Alias rõ nghĩa cho thời gian giữ chỗ còn lại.
+  Duration get remainingTime => remaining;
+
+  /// Cập nhật hotline tiệm dùng trong cảnh báo khi chuyển khoản trễ.
+  void setShopHotline(String hotline) {
+    final trimmed = hotline.trim();
+    if (trimmed.isNotEmpty) _shopHotline = trimmed;
+  }
 
   /// Thời điểm hết hạn giữ chỗ; nếu đơn không có `expiresAt` thì suy ra từ
-  /// thời điểm bắt đầu theo dõi + [AppConstants.holdMinutes].
+  /// thời điểm bắt đầu theo dõi + [AppConstants.holdDurationMinutes].
   DateTime? _fallbackDeadline;
 
   void load() {
+    if (_disposed) return;
     isLoading = true;
     error = null;
-    notifyListeners();
+    _safeNotify();
     _subscription?.cancel();
     _subscription = _booking.watchAppointment(appointmentId).listen(
       (item) {
+        if (_disposed) return;
         appointment = item;
         isLoading = false;
         _updateCountdown();
-        notifyListeners();
+        _safeNotify();
       },
       onError: (Object exception) {
+        if (_disposed) return;
         error = exception.toString().replaceFirst('Exception: ', '');
         isLoading = false;
-        notifyListeners();
+        _safeNotify();
       },
     );
   }
@@ -52,8 +70,9 @@ class PaymentViewModel extends ChangeNotifier {
   String get transferContent {
     final item = appointment;
     if (item == null) return '';
-    final suffix = item.paymentOption == 'deposit_30' ? 'COC30' : 'FULL';
-    return '${item.bookingCode} $suffix';
+    final existing = item.transferNote.trim();
+    if (existing.isNotEmpty) return existing;
+    return buildTransferNote(item.bookingCode, item.paymentOption);
   }
 
   /// Số tiền khách cần chuyển. Ưu tiên `paidAmount`; nếu đơn chưa gán (0) thì
@@ -72,11 +91,8 @@ class PaymentViewModel extends ChangeNotifier {
     final item = appointment;
     if (item == null) return '';
     return buildVietQrUrl(
-      bankId: AppConstants.bankId,
-      accountNo: AppConstants.accountNo,
       amount: amountToPay,
-      addInfo: transferContent,
-      accountName: AppConstants.accountName,
+      transferNote: transferContent,
     );
   }
 
@@ -91,11 +107,10 @@ class PaymentViewModel extends ChangeNotifier {
     if (item == null) return;
     final deadline = item.expiresAt ??
         (_fallbackDeadline ??= DateTime.now()
-            .add(const Duration(minutes: AppConstants.holdMinutes)));
+            .add(const Duration(minutes: AppConstants.holdDurationMinutes)));
 
     if (item.status != 'awaiting_payment') {
-      _timer?.cancel();
-      _timer = null;
+      _stopTimer();
       isExpired = false;
       remaining = Duration.zero;
       return;
@@ -103,65 +118,106 @@ class PaymentViewModel extends ChangeNotifier {
 
     final diff = deadline.difference(DateTime.now());
     remaining = diff.isNegative ? Duration.zero : diff;
-    isExpired = remaining == Duration.zero;
+    isExpired = remaining <= Duration.zero;
     if (isExpired) {
-      _timer?.cancel();
-      _timer = null;
+      _stopTimer();
     } else {
       _timer ??= Timer.periodic(const Duration(seconds: 1), (_) {
+        if (_disposed) {
+          _stopTimer();
+          return;
+        }
         _updateCountdown();
-        notifyListeners();
+        _safeNotify();
       });
     }
   }
 
   /// Gọi khi khách bấm "Tôi đã chuyển khoản".
   Future<bool> confirmTransfer() async {
-    if (isBusy) return false;
+    if (isBusy || _disposed) return false;
     if (isExpired) {
-      error = 'Đã hết thời gian giữ chỗ. Vui lòng đặt lịch lại.';
-      notifyListeners();
+      error = _buildLateTransferWarning(
+        'Đã hết thời gian giữ chỗ nên không thể xác nhận tự động.',
+      );
+      _safeNotify();
       return false;
     }
     isBusy = true;
     error = null;
-    notifyListeners();
+    _safeNotify();
     try {
       await _booking.confirmTransfer(appointmentId);
       return true;
     } catch (exception) {
-      error = exception.toString().replaceFirst('Exception: ', '');
+      final raw = exception.toString().replaceFirst('Exception: ', '');
+      final lower = raw.toLowerCase();
+      final isLateOrTaken = exception is SlotTakenException ||
+          lower.contains('hết hạn') ||
+          lower.contains('giữ') ||
+          lower.contains('chiếm') ||
+          lower.contains('trùng') ||
+          lower.contains('expired') ||
+          lower.contains('taken');
+      error = isLateOrTaken ? _buildLateTransferWarning(raw) : raw;
       return false;
     } finally {
-      isBusy = false;
-      notifyListeners();
+      if (!_disposed) {
+        isBusy = false;
+        _safeNotify();
+      }
     }
   }
 
   /// Gọi khi khách bấm "Hủy giữ chỗ".
   Future<bool> cancelHold() async {
-    if (isBusy) return false;
+    if (isBusy || _disposed) return false;
     isBusy = true;
     error = null;
-    notifyListeners();
+    _safeNotify();
     try {
       await _booking.cancelHold(appointmentId);
-      _timer?.cancel();
-      _timer = null;
+      _stopTimer();
       return true;
     } catch (exception) {
-      error = exception.toString().replaceFirst('Exception: ', '');
+      if (!_disposed) {
+        error = exception.toString().replaceFirst('Exception: ', '');
+      }
       return false;
     } finally {
-      isBusy = false;
+      if (!_disposed) {
+        isBusy = false;
+        _safeNotify();
+      }
+    }
+  }
+
+  String _buildLateTransferWarning(String detail) {
+    final code = appointment?.bookingCode ?? appointmentId;
+    final hotlineText = _shopHotline.isNotEmpty
+        ? 'hotline $_shopHotline'
+        : 'hotline của tiệm';
+    return '$detail Nếu bạn đã chuyển khoản trễ, vui lòng liên hệ $hotlineText '
+        'và cung cấp mã đặt lịch $code để được hỗ trợ hoàn tiền hoặc đổi giờ.';
+  }
+
+  void _stopTimer() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  void _safeNotify() {
+    if (!_disposed) {
       notifyListeners();
     }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    _disposed = true;
+    _stopTimer();
     _subscription?.cancel();
+    _subscription = null;
     super.dispose();
   }
 }
