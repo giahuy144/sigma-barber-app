@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/utils/slot_utils.dart';
 import '../../../core/utils/web_storage.dart';
 
 import '../../models/appointment_model.dart';
@@ -141,8 +142,9 @@ class MockSalonRepository extends SalonRepository {
     final slotJson =
         jsonDecode(await rootBundle.loadString('assets/data/time_slots.json'))
             as List;
-    final shopJson = jsonDecode(
-        await rootBundle.loadString('assets/data/shop_info.json')) as Map;
+    final shopJson =
+        jsonDecode(await rootBundle.loadString('assets/data/shop_info.json'))
+            as Map;
     _services = serviceJson
         .map((item) => ServiceModel.fromMap(
             item['id'] as String, Map<String, dynamic>.from(item as Map)))
@@ -169,6 +171,11 @@ class MockSalonRepository extends SalonRepository {
         .map((item) => HairstyleModel.fromMap(
             item['id'] as String, Map<String, dynamic>.from(item as Map)))
         .toList();
+    _timeSlots = slotJson
+        .map((item) =>
+            TimeSlotModel.fromMap(Map<String, dynamic>.from(item as Map)))
+        .toList();
+    _shopInfo = ShopInfoModel.fromMap(Map<String, dynamic>.from(shopJson));
     final rawHome = readLocalStorage('sigma_home_images');
     if (rawHome != null && rawHome.isNotEmpty) {
       try {
@@ -185,11 +192,6 @@ class MockSalonRepository extends SalonRepository {
         );
       } catch (_) {}
     }
-    _timeSlots = slotJson
-        .map((item) =>
-            TimeSlotModel.fromMap(Map<String, dynamic>.from(item as Map)))
-        .toList();
-    _shopInfo = ShopInfoModel.fromMap(Map<String, dynamic>.from(shopJson));
   }
 
   @override
@@ -271,9 +273,7 @@ class MockSalonRepository extends SalonRepository {
     }
     writeLocalStorage(
       'sigma_hairstyles',
-      jsonEncode(_hairstyles!
-          .map((e) => {'id': e.id, ...e.toMap()})
-          .toList()),
+      jsonEncode(_hairstyles!.map((e) => {'id': e.id, ...e.toMap()}).toList()),
     );
     notifyListeners();
   }
@@ -284,9 +284,7 @@ class MockSalonRepository extends SalonRepository {
     _hairstyles!.removeWhere((item) => item.id == id);
     writeLocalStorage(
       'sigma_hairstyles',
-      jsonEncode(_hairstyles!
-          .map((e) => {'id': e.id, ...e.toMap()})
-          .toList()),
+      jsonEncode(_hairstyles!.map((e) => {'id': e.id, ...e.toMap()}).toList()),
     );
     notifyListeners();
   }
@@ -388,11 +386,15 @@ class MockBookingRepository implements BookingRepository {
     final expiresAt = DateTime.now().add(const Duration(minutes: 10));
     store.appointments[id] = draft.copyWith(
         id: id, status: 'awaiting_payment', expiresAt: expiresAt);
-    for (final slotId in draft.slotIds) {
+    final slotTimes = draft.totalDurationMinutes > 0
+        ? occupiedStartTimes(draft.timeSlot, draft.totalDurationMinutes)
+        : [draft.timeSlot];
+    for (var i = 0; i < draft.slotIds.length; i++) {
+      final slotId = draft.slotIds[i];
       store.slots[slotId] = SlotModel(
         id: slotId,
         date: draft.date,
-        timeSlot: draft.timeSlot,
+        timeSlot: i < slotTimes.length ? slotTimes[i] : draft.timeSlot,
         barberId: draft.barberId,
         appointmentId: id,
         userId: draft.userId,
@@ -517,10 +519,8 @@ class MockAppointmentRepository implements AppointmentRepository {
       store.update(id, (a) => a.copyWith(refundStatus: 'refunded'));
 
   @override
-  Future<AppointmentModel> saveAppointment(
-      AppointmentModel appointment) async {
-    final id =
-        appointment.id.isNotEmpty ? appointment.id : store.newId();
+  Future<AppointmentModel> saveAppointment(AppointmentModel appointment) async {
+    final id = appointment.id.isNotEmpty ? appointment.id : store.newId();
     final now = DateTime.now();
     final slotId =
         '${appointment.barberId}_${appointment.date}_${appointment.timeSlot.replaceAll(':', '')}';

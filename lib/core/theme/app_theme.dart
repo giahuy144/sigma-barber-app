@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 import 'app_tokens.dart';
@@ -258,10 +258,12 @@ class AppTheme {
     popupMenuTheme: const PopupMenuThemeData(
       color: AppColors.canvas,
       surfaceTintColor: Colors.transparent,
-      textStyle: TextStyle(color: AppColors.ink, fontFamily: AppTokens.fontFamily),
+      textStyle:
+          TextStyle(color: AppColors.ink, fontFamily: AppTokens.fontFamily),
     ),
     dropdownMenuTheme: const DropdownMenuThemeData(
-      textStyle: TextStyle(color: AppColors.ink, fontFamily: AppTokens.fontFamily),
+      textStyle:
+          TextStyle(color: AppColors.ink, fontFamily: AppTokens.fontFamily),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: AppColors.brand,

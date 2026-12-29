@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -127,7 +127,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 // 2. Kiểu tóc nam lướt ngang
                 const _SectionHeader(
                   title: 'Kiểu tóc nam',
-                  subtitle: 'Tham khảo kiểu tóc hợp khuôn mặt, dễ chăm mỗi ngày',
+                  subtitle:
+                      'Tham khảo kiểu tóc hợp khuôn mặt, dễ chăm mỗi ngày',
                 ),
                 const SizedBox(height: 12),
                 _HairstyleStrip(hairstyles: _viewModel.hairstyles),
@@ -226,44 +227,44 @@ class _HeroBanner extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.end,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                Text(
-                  'SIGMA BARBER',
-                  style: TextStyle(
-                    color: AppColors.brand.withValues(alpha: 0.9),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 1.6,
+                  Text(
+                    'SIGMA BARBER',
+                    style: TextStyle(
+                      color: AppColors.brand.withValues(alpha: 0.9),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.6,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.4,
+                  const SizedBox(height: 8),
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.4,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'Gọn gàng, đúng chất bạn — đặt lịch nhanh, giữ chỗ tận nơi.',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: AppColors.muted, fontSize: 13),
-                ),
-                const SizedBox(height: 14),
-                ElevatedButton.icon(
-                  onPressed: onBookNow,
-                  icon: const Icon(Icons.calendar_month_rounded, size: 18),
-                  label: Text(AppStrings.of(context).t('bookNow')),
-                  style: ElevatedButton.styleFrom(
-                    minimumSize: const Size(0, 42),
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Gọn gàng, đúng chất bạn — đặt lịch nhanh, giữ chỗ tận nơi.',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: AppColors.muted, fontSize: 13),
                   ),
-                ),
+                  const SizedBox(height: 14),
+                  ElevatedButton.icon(
+                    onPressed: onBookNow,
+                    icon: const Icon(Icons.calendar_month_rounded, size: 18),
+                    label: Text(AppStrings.of(context).t('bookNow')),
+                    style: ElevatedButton.styleFrom(
+                      minimumSize: const Size(0, 42),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -448,7 +449,9 @@ class _HairstyleCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  hairstyle.tag.isNotEmpty ? hairstyle.tag : hairstyle.description,
+                  hairstyle.tag.isNotEmpty
+                      ? hairstyle.tag
+                      : hairstyle.description,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -660,7 +663,8 @@ class _ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.wifi_off_rounded, size: 44, color: AppColors.muted),
+            const Icon(Icons.wifi_off_rounded,
+                size: 44, color: AppColors.muted),
             const SizedBox(height: 12),
             const Text(
               'Không thể tải dữ liệu trang chủ',

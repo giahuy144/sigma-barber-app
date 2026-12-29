@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -62,7 +62,11 @@ class _PricingManagementBody extends StatelessWidget {
                   return compact
                       ? Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [heading, const SizedBox(height: 12), addButton],
+                          children: [
+                            heading,
+                            const SizedBox(height: 12),
+                            addButton
+                          ],
                         )
                       : Row(
                           crossAxisAlignment: CrossAxisAlignment.start,

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -46,6 +46,7 @@ List<(String, String)> publicNavItems(AppStrings strings,
         bool isLoggedIn = false}) =>
     admin
         ? [
+            ('Lịch hẹn', '/admin'),
             ('Dịch vụ & bảng giá', '/admin/pricing'),
             (strings.t('adminNavProducts'), '/admin/products'),
             ('Thợ cắt tóc', '/admin/barbers'),
@@ -60,7 +61,7 @@ List<(String, String)> publicNavItems(AppStrings strings,
             (strings.t('bookingTitle'), '/booking'),
             (strings.t('navAppointments'), '/appointments'),
             if (isLoggedIn) ('Cá nhân', '/profile'),
-            ('Quản trị', '/admin'),
+            if (isAdminUser) ('Quản trị', '/admin'),
           ];
 
 /// Tiêu đề trang quản trị dùng chung: tiêu đề bên trái, nút "+ Thêm" căn sát
@@ -293,19 +294,20 @@ class _AccountActions extends StatelessWidget {
         else ...[
           if (wide)
             TextButton(
-              onPressed: () => Navigator.of(context).pushNamed(
-                  isAdmin ? '/admin' : '/profile'),
+              onPressed: () => Navigator.of(context)
+                  .pushNamed(isAdmin ? '/admin' : '/profile'),
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.ink,
                 padding: const EdgeInsets.symmetric(horizontal: 10),
               ),
-              child: Text(isAdmin ? strings.t('adminNavAppointments') : user.fullName),
+              child: Text(
+                  isAdmin ? strings.t('adminNavAppointments') : user.fullName),
             )
           else
             IconButton(
               tooltip: strings.t('navAccount'),
-              onPressed: () => Navigator.of(context).pushNamed(
-                  isAdmin ? '/admin' : '/profile'),
+              onPressed: () => Navigator.of(context)
+                  .pushNamed(isAdmin ? '/admin' : '/profile'),
               icon: const Icon(Icons.person_outline_rounded),
             ),
           if (isAdmin && !wide)
@@ -334,12 +336,10 @@ class _NavLink extends StatelessWidget {
     required this.label,
     required this.route,
     this.selected = false,
-    this.compact = false,
   });
   final String label;
   final String route;
   final bool selected;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) => TextButton(
@@ -349,11 +349,11 @@ class _NavLink extends StatelessWidget {
         },
         style: TextButton.styleFrom(
           foregroundColor: selected ? AppColors.brand : AppColors.ink,
-          padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
           minimumSize: const Size(0, 36),
           tapTargetSize: MaterialTapTargetSize.shrinkWrap,
           textStyle: TextStyle(
-            fontSize: compact ? 12.5 : 13,
+            fontSize: 13,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
           ),
         ),
@@ -534,8 +534,7 @@ class _SiteFooter extends StatelessWidget {
                     fontWeight: FontWeight.w500)),
             const SizedBox(height: 4),
             Text('Hotline: $phone',
-                style: const TextStyle(
-                    color: AppColors.muted, fontSize: 12.5)),
+                style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
             const SizedBox(height: 4),
             Text(strings.t('openHours'),
                 style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),

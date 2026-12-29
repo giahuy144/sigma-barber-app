@@ -59,8 +59,7 @@ class PricingBreakdown {
       depositAmount, paidAmount, remainingAmount, paymentOption);
 
   @override
-  String toString() =>
-      'PricingBreakdown(totalPrice: $totalPrice, '
+  String toString() => 'PricingBreakdown(totalPrice: $totalPrice, '
       'totalDurationMinutes: $totalDurationMinutes, '
       'depositAmount: $depositAmount, paidAmount: $paidAmount, '
       'remainingAmount: $remainingAmount, paymentOption: $paymentOption)';

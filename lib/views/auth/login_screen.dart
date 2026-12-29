@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -10,7 +10,15 @@ import 'register_screen.dart';
 final RegExp _emailPattern = RegExp(r'^[\w.+-]+@[\w-]+\.[\w.-]+$');
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({
+    super.key,
+    this.redirectRoute,
+    this.redirectArguments,
+  });
+
+  final String? redirectRoute;
+  final Object? redirectArguments;
+
   @override
   State<LoginScreen> createState() => _LoginScreenState();
 }
@@ -19,6 +27,8 @@ class _LoginScreenState extends State<LoginScreen> {
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
+  bool _obscurePassword = true;
+  String? _submitError;
 
   @override
   void dispose() {
@@ -28,19 +38,32 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _login() async {
+    FocusScope.of(context).unfocus();
+    setState(() => _submitError = null);
     if (!_form.currentState!.validate()) return;
     final auth = context.read<AuthViewModel>();
     final ok = await auth.signIn(_email.text.trim(), _password.text);
     if (!mounted) return;
     if (ok) {
-      Navigator.of(context).pushNamedAndRemoveUntil(
-        '/',
-        (route) => false,
-      );
+      final target = widget.redirectRoute;
+      final canUseTarget = target != null &&
+          target.isNotEmpty &&
+          (auth.isAdmin || !target.startsWith('/admin'));
+      if (canUseTarget) {
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          target,
+          (route) => false,
+          arguments: widget.redirectArguments,
+        );
+      } else {
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          auth.isAdmin ? '/admin' : '/',
+          (route) => false,
+        );
+      }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content:
-              Text(auth.error ?? AppStrings.of(context).t('errorGeneric'))));
+      final message = auth.error ?? AppStrings.of(context).t('errorGeneric');
+      setState(() => _submitError = message);
     }
   }
 
@@ -86,16 +109,33 @@ class _LoginScreenState extends State<LoginScreen> {
                 textInputAction: TextInputAction.next,
                 autofillHints: const [AutofillHints.email],
                 decoration: const InputDecoration(labelText: 'Email'),
-                validator: (value) => _emailPattern
-                        .hasMatch(value?.trim() ?? '')
-                    ? null
-                    : 'Email không hợp lệ.',
+                onChanged: (_) {
+                  if (_submitError != null) setState(() => _submitError = null);
+                },
+                validator: (value) =>
+                    _emailPattern.hasMatch(value?.trim() ?? '')
+                        ? null
+                        : 'Email không hợp lệ.',
               ),
               const SizedBox(height: 14),
               TextFormField(
                 controller: _password,
-                obscureText: true,
-                decoration: InputDecoration(labelText: strings.t('password')),
+                obscureText: _obscurePassword,
+                decoration: InputDecoration(
+                  labelText: strings.t('password'),
+                  suffixIcon: IconButton(
+                    tooltip:
+                        _obscurePassword ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+                    icon: Icon(_obscurePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
+                  ),
+                ),
+                onChanged: (_) {
+                  if (_submitError != null) setState(() => _submitError = null);
+                },
                 validator: (value) => (value?.length ?? 0) >= 6
                     ? null
                     : strings.t('passwordLength'),
@@ -110,7 +150,37 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Text(strings.t('forgotPassword')),
                 ),
               ),
-              const SizedBox(height: 6),
+              if (_submitError != null) ...[
+                const SizedBox(height: 4),
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.error.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                        color: AppColors.error.withValues(alpha: 0.35)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.error_outline_rounded,
+                          color: AppColors.error, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _submitError!,
+                          style: const TextStyle(
+                              color: AppColors.error, fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ] else
+                const SizedBox(height: 6),
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -130,7 +200,10 @@ class _LoginScreenState extends State<LoginScreen> {
                 Text(strings.t('noAccount')),
                 TextButton(
                   onPressed: () => Navigator.of(context).push(MaterialPageRoute(
-                      builder: (_) => const RegisterScreen())),
+                      builder: (_) => RegisterScreen(
+                            redirectRoute: widget.redirectRoute,
+                            redirectArguments: widget.redirectArguments,
+                          ))),
                   child: Text(strings.t('registerLink')),
                 ),
               ])),

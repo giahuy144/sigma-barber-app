@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -89,7 +89,8 @@ class _ScanScreenState extends State<ScanScreen> {
                   controller: _controller,
                   onDetect: _onDetect,
                   errorBuilder: (context, error, child) => _CameraError(
-                    message: error.errorCode == MobileScannerErrorCode.permissionDenied
+                    message: error.errorCode ==
+                            MobileScannerErrorCode.permissionDenied
                         ? 'Ứng dụng chưa được cấp quyền camera. Hãy cấp quyền trong Cài đặt hoặc dùng ô nhập mã bên dưới.'
                         : 'Không thể truy cập camera (máy ảo hoặc thiết bị không có camera). Hãy dùng ô nhập mã bên dưới.',
                   ),

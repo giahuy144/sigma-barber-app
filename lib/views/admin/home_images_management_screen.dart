@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -169,15 +169,16 @@ class _HomeImagesManagementScreenState
                                 children: [
                                   IconButton(
                                     tooltip: 'Lên',
-                                    icon: const Icon(Icons.arrow_upward_rounded),
+                                    icon:
+                                        const Icon(Icons.arrow_upward_rounded),
                                     onPressed: i == 0
                                         ? null
                                         : () => _move(list, i, -1),
                                   ),
                                   IconButton(
                                     tooltip: 'Xuống',
-                                    icon:
-                                        const Icon(Icons.arrow_downward_rounded),
+                                    icon: const Icon(
+                                        Icons.arrow_downward_rounded),
                                     onPressed: i == list.length - 1
                                         ? null
                                         : () => _move(list, i, 1),

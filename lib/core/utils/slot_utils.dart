@@ -165,7 +165,8 @@ SlotAvailability checkSlotAvailability({
   if (start + duration > close) return SlotAvailability.exceedsClosing;
 
   final needed = occupiedStartTimes(time, duration, stepMinutes: stepMinutes);
-  final allowedGrid = grid ?? generateTimeSlots(closeTime: closeTime, stepMinutes: stepMinutes);
+  final allowedGrid =
+      grid ?? generateTimeSlots(closeTime: closeTime, stepMinutes: stepMinutes);
   for (final slot in needed) {
     if (!allowedGrid.contains(slot)) {
       return SlotAvailability.insufficientConsecutive;

@@ -1,15 +1,24 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter/foundation.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_localizations/flutter_localizations.dart'
+    hide GlobalMaterialLocalizations, GlobalCupertinoLocalizations;
 import 'package:provider/provider.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'core/localization/app_strings.dart';
 import 'core/theme/app_theme.dart';
 import 'data/repositories/appointment_repository.dart';
 import 'data/repositories/auth_repository.dart';
 import 'data/repositories/booking_repository.dart';
-import 'data/repositories/mock/mock_repositories.dart';
 import 'data/repositories/salon_repository.dart';
+import 'data/repositories/firebase/firebase_appointment_repository.dart';
+import 'data/repositories/firebase/firebase_auth_repository.dart';
+import 'data/repositories/firebase/firebase_booking_repository.dart';
+import 'data/repositories/firebase/firebase_salon_repository.dart';
 import 'view_models/auth_viewmodel.dart';
 import 'views/admin/admin_dashboard_screen.dart';
 import 'views/admin/barbers_management_screen.dart';
@@ -26,19 +35,31 @@ import 'views/booking/booking_screen.dart';
 import 'views/booking/my_appointments_screen.dart';
 import 'views/booking/payment_qr_screen.dart';
 import 'views/public/public_screens.dart';
+import 'firebase_options.dart';
+
+const bool _useFirebaseEmulator =
+    bool.fromEnvironment('USE_EMULATOR', defaultValue: false);
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  if (kIsWeb) {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    if (kDebugMode && _useFirebaseEmulator) {
+      await FirebaseAuth.instance.useAuthEmulator('127.0.0.1', 9099);
+      FirebaseFirestore.instance.useFirestoreEmulator('127.0.0.1', 8081);
+    }
+  }
   await initializeDateFormatting('vi');
-  final store = MockStore();
   runApp(MultiProvider(
     providers: [
-      Provider<AuthRepository>(create: (_) => MockAuthRepository()),
+      Provider<AuthRepository>(create: (_) => FirebaseAuthRepository()),
       ChangeNotifierProvider<SalonRepository>(
-          create: (_) => MockSalonRepository()),
-      Provider<BookingRepository>(create: (_) => MockBookingRepository(store)),
+          create: (_) => FirebaseSalonRepository()),
+      Provider<BookingRepository>(create: (_) => FirebaseBookingRepository()),
       Provider<AppointmentRepository>(
-          create: (_) => MockAppointmentRepository(store)),
+          create: (_) => FirebaseAppointmentRepository()),
       ChangeNotifierProvider(
           create: (context) => AuthViewModel(context.read<AuthRepository>())),
     ],
@@ -79,7 +100,12 @@ class BarberApp extends StatelessWidget {
           '/profile': (_) => const ProfileScreen(),
           '/booking': (routeContext) {
             final auth = routeContext.read<AuthViewModel>();
-            if (auth.user == null) return const LoginScreen();
+            if (auth.user == null) {
+              return LoginScreen(
+                redirectRoute: '/booking',
+                redirectArguments: ModalRoute.of(routeContext)?.settings.arguments,
+              );
+            }
             return BookingScreen(
               preselectedServiceId:
                   _readStringArgument(routeContext, 'preselectedServiceId'),
@@ -91,7 +117,12 @@ class BarberApp extends StatelessWidget {
           '/products': (_) => const ProductsScreen(),
           '/payment-qr': (routeContext) {
             final auth = routeContext.read<AuthViewModel>();
-            if (auth.user == null) return const LoginScreen();
+            if (auth.user == null) {
+              return LoginScreen(
+                redirectRoute: '/payment-qr',
+                redirectArguments: ModalRoute.of(routeContext)?.settings.arguments,
+              );
+            }
             final id = _readStringArgument(routeContext, 'appointmentId') ??
                 _readStringArgument(routeContext);
             if (id == null || id.isEmpty) return const MyAppointmentsScreen();
@@ -100,7 +131,7 @@ class BarberApp extends StatelessWidget {
           '/admin': (routeContext) {
             final auth = routeContext.read<AuthViewModel>();
             return auth.isAdmin
-                ? const PricingManagementScreen()
+                ? const AdminDashboardScreen()
                 : const LoginScreen();
           },
           '/admin/pricing': (routeContext) {

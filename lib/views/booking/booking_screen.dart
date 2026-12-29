@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -159,211 +159,216 @@ class _BookingScreenState extends State<BookingScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: AnimatedBuilder(
-        animation: _viewModel,
-        builder: (context, _) {
-          final vm = _viewModel;
-          if (vm.isLoading && vm.services.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (vm.error != null && vm.services.isEmpty) {
-            return _BookingErrorState(
-              message: vm.error!,
-              onRetry: vm.load,
-            );
-          }
-          return Column(
-            children: [
-              Expanded(
-                child: RefreshIndicator(
-                  color: AppColors.brand,
-                  backgroundColor: AppColors.surface,
-                  onRefresh: () async {
-                    if (vm.selectedBarberId != null) {
-                      vm.refreshSlots();
-                    } else {
-                      await vm.load();
-                    }
-                  },
-                  // Dùng SingleChildScrollView để Form không bị unmount khi
-                  // cuộn ra khỏi vùng nhìn (nếu không, validate() sẽ mất field
-                  // và trả về false dù thông tin hợp lệ).
-                  child: SingleChildScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                      _SectionHeader(
-                        step: '1',
-                        title: 'Chọn gói dịch vụ',
-                        subtitle: 'Có thể chọn nhiều gói — tổng thời lượng dùng để tính khung giờ liên tiếp.',
-                      ),
-                      const SizedBox(height: 10),
-                      ...vm.services.map(
-                        (service) => _ServiceChoiceCard(
-                          service: service,
-                          selected:
-                              vm.selectedServiceIds.contains(service.id),
-                          onTap: () => vm.toggleService(service.id),
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      const _SectionHeader(
-                        step: '2',
-                        title: 'Chọn thợ cắt',
-                        subtitle: 'Vui lòng chọn thợ bạn muốn phục vụ.',
-                      ),
-                      const SizedBox(height: 10),
-                      ...vm.barbers.map(
-                        (barber) => _BarberChoiceCard(
-                          barber: barber,
-                          selected: barber.id == vm.selectedBarberId,
-                          onTap: () => vm.selectBarber(barber.id),
-                        ),
-                      ),
-                      const SizedBox(height: 22),
-                      _SectionHeader(
-                        step: '3',
-                        title: 'Chọn ngày',
-                        subtitle:
-                            'Đặt trước tối đa ${BookingViewModel.maxAdvanceDays} ngày. Ngày nghỉ của tiệm bị vô hiệu hóa.',
-                      ),
-                      const SizedBox(height: 10),
-                      _DateStrip(
-                        dates: vm.selectableDates,
-                        selectedDate: vm.selectedDate,
-                        isEnabled: vm.isDateEnabled,
-                        isClosed: vm.isDateClosed,
-                        weekdayLabels: _weekdayLabels,
-                        onSelect: vm.selectDate,
-                      ),
-                      const SizedBox(height: 22),
-                      _SectionHeader(
-                        step: '4',
-                        title: 'Chọn khung giờ',
-                        subtitle: vm.totalMinutes > 0
-                            ? 'Cần ${vm.requiredSlots} khung liên tiếp cho ${vm.totalMinutes} phút.'
-                            : 'Khung giờ mở từ ${vm.openTime} đến ${vm.closeTime}.',
-                      ),
-                      const SizedBox(height: 10),
-                      _TimeGrid(
-                        vm: vm,
-                        onSelect: (time) => vm.selectTime(time),
-                      ),
-                      const SizedBox(height: 22),
-                      const _SectionHeader(
-                        step: '5',
-                        title: 'Thông tin khách hàng',
-                        subtitle:
-                            'Đã tự động điền từ tài khoản của bạn — có thể chỉnh sửa nếu cần.',
-                      ),
-                      const SizedBox(height: 10),
-                      Form(
-                        key: _formKey,
+            animation: _viewModel,
+            builder: (context, _) {
+              final vm = _viewModel;
+              if (vm.isLoading && vm.services.isEmpty) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (vm.error != null && vm.services.isEmpty) {
+                return _BookingErrorState(
+                  message: vm.error!,
+                  onRetry: vm.load,
+                );
+              }
+              return Column(
+                children: [
+                  Expanded(
+                    child: RefreshIndicator(
+                      color: AppColors.brand,
+                      backgroundColor: AppColors.surface,
+                      onRefresh: () async {
+                        if (vm.selectedBarberId != null) {
+                          vm.refreshSlots();
+                        } else {
+                          await vm.load();
+                        }
+                      },
+                      // Dùng SingleChildScrollView để Form không bị unmount khi
+                      // cuộn ra khỏi vùng nhìn (nếu không, validate() sẽ mất field
+                      // và trả về false dù thông tin hợp lệ).
+                      child: SingleChildScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                         child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            TextFormField(
-                              controller: _name,
-                              textInputAction: TextInputAction.next,
-                              decoration: const InputDecoration(
-                                labelText: 'Họ tên',
-                                prefixIcon: Icon(Icons.person_outline_rounded),
-                              ),
-                              validator: (value) =>
-                                  (value?.trim().isEmpty ?? true)
-                                      ? 'Vui lòng nhập họ tên.'
-                                      : null,
+                            _SectionHeader(
+                              step: '1',
+                              title: 'Chọn gói dịch vụ',
+                              subtitle:
+                                  'Có thể chọn nhiều gói — tổng thời lượng dùng để tính khung giờ liên tiếp.',
                             ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _phone,
-                              keyboardType: TextInputType.phone,
-                              textInputAction: TextInputAction.next,
-                              decoration: const InputDecoration(
-                                labelText: 'Số điện thoại',
-                                prefixIcon: Icon(Icons.phone_outlined),
+                            const SizedBox(height: 10),
+                            ...vm.services.map(
+                              (service) => _ServiceChoiceCard(
+                                service: service,
+                                selected:
+                                    vm.selectedServiceIds.contains(service.id),
+                                onTap: () => vm.toggleService(service.id),
                               ),
-                              validator: (value) =>
-                                  RegExp(r'^0\d{9}$')
-                                          .hasMatch(value?.trim() ?? '')
-                                      ? null
-                                      : 'Số điện thoại không hợp lệ (10 số, bắt đầu bằng 0).',
                             ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _email,
-                              keyboardType: TextInputType.emailAddress,
-                              textInputAction: TextInputAction.next,
-                              decoration: const InputDecoration(
-                                labelText: 'Email (không bắt buộc)',
-                                prefixIcon: Icon(Icons.mail_outline_rounded),
-                              ),
-                              validator: (value) {
-                                final email = value?.trim() ?? '';
-                                if (email.isEmpty) return null;
-                                return RegExp(r'^[\w.+-]+@[\w-]+\.[\w.-]+$')
-                                        .hasMatch(email)
-                                    ? null
-                                    : 'Email không hợp lệ.';
-                              },
+                            const SizedBox(height: 22),
+                            const _SectionHeader(
+                              step: '2',
+                              title: 'Chọn thợ cắt',
+                              subtitle: 'Vui lòng chọn thợ bạn muốn phục vụ.',
                             ),
-                            const SizedBox(height: 12),
-                            TextFormField(
-                              controller: _note,
-                              maxLines: 3,
-                              decoration: const InputDecoration(
-                                labelText: 'Ghi chú (không bắt buộc)',
-                                hintText: 'Ví dụ: cắt ngắn hai bên, để dài phần trên...',
-                                alignLabelWithHint: true,
+                            const SizedBox(height: 10),
+                            ...vm.barbers.map(
+                              (barber) => _BarberChoiceCard(
+                                barber: barber,
+                                selected: barber.id == vm.selectedBarberId,
+                                onTap: () => vm.selectBarber(barber.id),
                               ),
+                            ),
+                            const SizedBox(height: 22),
+                            _SectionHeader(
+                              step: '3',
+                              title: 'Chọn ngày',
+                              subtitle:
+                                  'Đặt trước tối đa ${BookingViewModel.maxAdvanceDays} ngày. Ngày nghỉ của tiệm bị vô hiệu hóa.',
+                            ),
+                            const SizedBox(height: 10),
+                            _DateStrip(
+                              dates: vm.selectableDates,
+                              selectedDate: vm.selectedDate,
+                              isEnabled: vm.isDateEnabled,
+                              isClosed: vm.isDateClosed,
+                              weekdayLabels: _weekdayLabels,
+                              onSelect: vm.selectDate,
+                            ),
+                            const SizedBox(height: 22),
+                            _SectionHeader(
+                              step: '4',
+                              title: 'Chọn khung giờ',
+                              subtitle: vm.totalMinutes > 0
+                                  ? 'Cần ${vm.requiredSlots} khung liên tiếp cho ${vm.totalMinutes} phút.'
+                                  : 'Khung giờ mở từ ${vm.openTime} đến ${vm.closeTime}.',
+                            ),
+                            const SizedBox(height: 10),
+                            _TimeGrid(
+                              vm: vm,
+                              onSelect: (time) => vm.selectTime(time),
+                            ),
+                            const SizedBox(height: 22),
+                            const _SectionHeader(
+                              step: '5',
+                              title: 'Thông tin khách hàng',
+                              subtitle:
+                                  'Đã tự động điền từ tài khoản của bạn — có thể chỉnh sửa nếu cần.',
+                            ),
+                            const SizedBox(height: 10),
+                            Form(
+                              key: _formKey,
+                              child: Column(
+                                children: [
+                                  TextFormField(
+                                    controller: _name,
+                                    textInputAction: TextInputAction.next,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Họ tên',
+                                      prefixIcon:
+                                          Icon(Icons.person_outline_rounded),
+                                    ),
+                                    validator: (value) =>
+                                        (value?.trim().isEmpty ?? true)
+                                            ? 'Vui lòng nhập họ tên.'
+                                            : null,
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    controller: _phone,
+                                    keyboardType: TextInputType.phone,
+                                    textInputAction: TextInputAction.next,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Số điện thoại',
+                                      prefixIcon: Icon(Icons.phone_outlined),
+                                    ),
+                                    validator: (value) => RegExp(r'^0\d{9}$')
+                                            .hasMatch(value?.trim() ?? '')
+                                        ? null
+                                        : 'Số điện thoại không hợp lệ (10 số, bắt đầu bằng 0).',
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    controller: _email,
+                                    keyboardType: TextInputType.emailAddress,
+                                    textInputAction: TextInputAction.next,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Email (không bắt buộc)',
+                                      prefixIcon:
+                                          Icon(Icons.mail_outline_rounded),
+                                    ),
+                                    validator: (value) {
+                                      final email = value?.trim() ?? '';
+                                      if (email.isEmpty) return null;
+                                      return RegExp(
+                                                  r'^[\w.+-]+@[\w-]+\.[\w.-]+$')
+                                              .hasMatch(email)
+                                          ? null
+                                          : 'Email không hợp lệ.';
+                                    },
+                                  ),
+                                  const SizedBox(height: 12),
+                                  TextFormField(
+                                    controller: _note,
+                                    maxLines: 3,
+                                    decoration: const InputDecoration(
+                                      labelText: 'Ghi chú (không bắt buộc)',
+                                      hintText:
+                                          'Ví dụ: cắt ngắn hai bên, để dài phần trên...',
+                                      alignLabelWithHint: true,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 22),
+                            const _SectionHeader(
+                              step: '6',
+                              title: 'Tổng kết & thanh toán',
+                              subtitle:
+                                  'Chọn phương án thanh toán trước khi tiếp tục sang mã VietQR.',
+                            ),
+                            const SizedBox(height: 10),
+                            _SummaryCard(vm: vm),
+                            const SizedBox(height: 12),
+                            _PaymentOptionCard(
+                              title: 'Chuyển khoản toàn bộ (100%)',
+                              description:
+                                  'Chuyển trước ${formatVnd(vm.totalPrice)} qua VietQR.',
+                              icon: Icons.account_balance_wallet_outlined,
+                              selected: vm.paymentOption == kPaymentOptionFull,
+                              onTap: () =>
+                                  vm.selectPaymentOption(kPaymentOptionFull),
+                            ),
+                            const SizedBox(height: 10),
+                            _PaymentOptionCard(
+                              title: 'Đặt cọc trước 30%',
+                              description:
+                                  'Cọc ${formatVnd(vm.pricing.depositAmount)} · Còn lại ${formatVnd(vm.totalPrice - vm.pricing.depositAmount)} thanh toán tại tiệm.',
+                              icon: Icons.savings_outlined,
+                              selected:
+                                  vm.paymentOption == kPaymentOptionDeposit30,
+                              onTap: () => vm
+                                  .selectPaymentOption(kPaymentOptionDeposit30),
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 22),
-                      const _SectionHeader(
-                        step: '6',
-                        title: 'Tổng kết & thanh toán',
-                        subtitle:
-                            'Chọn phương án thanh toán trước khi tiếp tục sang mã VietQR.',
-                      ),
-                      const SizedBox(height: 10),
-                      _SummaryCard(vm: vm),
-                      const SizedBox(height: 12),
-                      _PaymentOptionCard(
-                        title: 'Chuyển khoản toàn bộ (100%)',
-                        description:
-                            'Chuyển trước ${formatVnd(vm.totalPrice)} qua VietQR.',
-                        icon: Icons.account_balance_wallet_outlined,
-                        selected: vm.paymentOption == kPaymentOptionFull,
-                        onTap: () =>
-                            vm.selectPaymentOption(kPaymentOptionFull),
-                      ),
-                      const SizedBox(height: 10),
-                      _PaymentOptionCard(
-                        title: 'Đặt cọc trước 30%',
-                        description:
-                            'Cọc ${formatVnd(vm.pricing.depositAmount)} · Còn lại ${formatVnd(vm.totalPrice - vm.pricing.depositAmount)} thanh toán tại tiệm.',
-                        icon: Icons.savings_outlined,
-                        selected: vm.paymentOption == kPaymentOptionDeposit30,
-                        onTap: () => vm
-                            .selectPaymentOption(kPaymentOptionDeposit30),
-                      ),
-                      ],
                     ),
                   ),
-                ),
-              ),
-              _BottomActionBar(
-                vm: vm,
-                onSubmit: vm.isSubmitting ? null : _submit,
-              ),
-            ],
-          );
-        },
+                  _BottomActionBar(
+                    vm: vm,
+                    onSubmit: vm.isSubmitting ? null : _submit,
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
       ),
-    ),
-    ),
     );
   }
 }
@@ -684,7 +689,8 @@ class _DateStrip extends StatelessWidget {
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
                   width: 58,
-                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
@@ -851,7 +857,8 @@ class _TimeGrid extends StatelessWidget {
           const SizedBox(height: 8),
           const Text(
             'Ô xám bị khóa khi đã qua giờ (hôm nay), đang được giữ, đã đặt, hoặc không đủ số khung liên tiếp cho tổng thời lượng đã chọn.',
-            style: TextStyle(color: AppColors.muted, fontSize: 11.5, height: 1.35),
+            style:
+                TextStyle(color: AppColors.muted, fontSize: 11.5, height: 1.35),
           ),
         ],
       ),
@@ -1205,7 +1212,8 @@ class _BookingErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.wifi_off_rounded, size: 46, color: AppColors.muted),
+            const Icon(Icons.wifi_off_rounded,
+                size: 46, color: AppColors.muted),
             const SizedBox(height: 12),
             const Text(
               'Không thể tải dữ liệu đặt lịch',

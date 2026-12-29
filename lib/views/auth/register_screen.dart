@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -6,8 +6,19 @@ import '../../core/localization/app_strings.dart';
 import '../../view_models/auth_viewmodel.dart';
 import '../shared/public_layout.dart';
 
+String _normalizePhone(String raw) =>
+    raw.replaceAll(RegExp(r'[\s.\-()]'), '').trim();
+
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  const RegisterScreen({
+    super.key,
+    this.redirectRoute,
+    this.redirectArguments,
+  });
+
+  final String? redirectRoute;
+  final Object? redirectArguments;
+
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
@@ -19,6 +30,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
+  bool _obscurePassword = true;
+  bool _obscureConfirm = true;
+  String? _submitError;
 
   @override
   void dispose() {
@@ -31,20 +45,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _register() async {
+    FocusScope.of(context).unfocus();
+    setState(() => _submitError = null);
     if (!_form.currentState!.validate()) return;
     final auth = context.read<AuthViewModel>();
-    final ok = await auth.register(_name.text.trim(), _phone.text.trim(),
-        _email.text.trim(), _password.text);
+    final ok = await auth.register(
+      _name.text.trim(),
+      _normalizePhone(_phone.text),
+      _email.text.trim(),
+      _password.text,
+    );
     if (!mounted) return;
     if (ok) {
-      Navigator.of(context)
-          .pushNamedAndRemoveUntil('/main', (route) => false);
+      final target = widget.redirectRoute;
+      if (target != null && target.isNotEmpty && !target.startsWith('/admin')) {
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          target,
+          (route) => false,
+          arguments: widget.redirectArguments,
+        );
+      } else {
+        Navigator.of(context)
+            .pushNamedAndRemoveUntil('/main', (route) => false);
+      }
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-            content:
-                Text(auth.error ?? AppStrings.of(context).t('errorGeneric'))),
-      );
+      final message = auth.error ?? AppStrings.of(context).t('errorGeneric');
+      setState(() => _submitError = message);
     }
   }
 
@@ -87,8 +113,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 controller: _phone,
                 keyboardType: TextInputType.phone,
                 decoration: InputDecoration(labelText: strings.t('phone')),
+                onChanged: (_) {
+                  if (_submitError != null) setState(() => _submitError = null);
+                },
                 validator: (value) =>
-                    RegExp(r'^0\d{9}$').hasMatch(value?.trim() ?? '')
+                    RegExp(r'^0\d{9}$').hasMatch(_normalizePhone(value ?? ''))
                         ? null
                         : strings.t('invalidPhone'),
               ),
@@ -98,6 +127,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 decoration: const InputDecoration(labelText: 'Email'),
+                onChanged: (_) {
+                  if (_submitError != null) setState(() => _submitError = null);
+                },
                 validator: (value) => RegExp(r'^[\w.+-]+@[\w-]+\.[\w.-]+$')
                         .hasMatch(value?.trim() ?? '')
                     ? null
@@ -106,8 +138,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 14),
               TextFormField(
                 controller: _password,
-                obscureText: true,
-                decoration: InputDecoration(labelText: strings.t('password')),
+                obscureText: _obscurePassword,
+                decoration: InputDecoration(
+                  labelText: strings.t('password'),
+                  suffixIcon: IconButton(
+                    tooltip:
+                        _obscurePassword ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+                    icon: Icon(_obscurePassword
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
+                  ),
+                ),
+                onChanged: (_) {
+                  if (_submitError != null) setState(() => _submitError = null);
+                },
                 validator: (value) => (value?.length ?? 0) >= 6
                     ? null
                     : strings.t('passwordLength'),
@@ -115,14 +161,57 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 14),
               TextFormField(
                 controller: _confirm,
-                obscureText: true,
-                decoration:
-                    InputDecoration(labelText: strings.t('confirmPassword')),
+                obscureText: _obscureConfirm,
+                decoration: InputDecoration(
+                  labelText: strings.t('confirmPassword'),
+                  suffixIcon: IconButton(
+                    tooltip:
+                        _obscureConfirm ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+                    icon: Icon(_obscureConfirm
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined),
+                    onPressed: () =>
+                        setState(() => _obscureConfirm = !_obscureConfirm),
+                  ),
+                ),
+                onChanged: (_) {
+                  if (_submitError != null) setState(() => _submitError = null);
+                },
                 validator: (value) => value == _password.text
                     ? null
                     : strings.t('passwordMismatch'),
               ),
-              const SizedBox(height: 20),
+              if (_submitError != null) ...[
+                const SizedBox(height: 14),
+                Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.error.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                        color: AppColors.error.withValues(alpha: 0.35)),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Icon(Icons.error_outline_rounded,
+                          color: AppColors.error, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _submitError!,
+                          style: const TextStyle(
+                              color: AppColors.error, fontSize: 13),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ] else
+                const SizedBox(height: 20),
               SizedBox(
                   width: double.infinity,
                   child: ElevatedButton(
@@ -140,7 +229,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   child: Wrap(alignment: WrapAlignment.center, children: [
                 Text(strings.t('hasAccount')),
                 TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () {
+                      if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      } else {
+                        Navigator.of(context).pushReplacementNamed('/login');
+                      }
+                    },
                     child: Text(strings.t('navLogin'))),
               ])),
             ]),

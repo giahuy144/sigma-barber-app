@@ -49,11 +49,13 @@ void main() {
 
     test('hỗ trợ giờ mở/đóng và bước tùy chỉnh', () {
       expect(
-        generateTimeSlots(openTime: '08:00', closeTime: '10:00', stepMinutes: 60),
+        generateTimeSlots(
+            openTime: '08:00', closeTime: '10:00', stepMinutes: 60),
         ['08:00', '09:00'],
       );
       expect(
-        generateTimeSlots(openTime: '09:00', closeTime: '19:00', stepMinutes: 30)
+        generateTimeSlots(
+                openTime: '09:00', closeTime: '19:00', stepMinutes: 30)
             .length,
         20,
       );

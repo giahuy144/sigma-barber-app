@@ -52,8 +52,7 @@ class AdminViewModel extends ChangeNotifier {
   /// (`PricingManagementScreen` không còn nằm trong luồng chính V6 nhưng vẫn
   /// tồn tại trong mã nguồn).
   AdminViewModel(Object repository)
-      : _appointments =
-            repository is AppointmentRepository ? repository : null,
+      : _appointments = repository is AppointmentRepository ? repository : null,
         _salon = repository is SalonRepository ? repository : null;
 
   final AppointmentRepository? _appointments;

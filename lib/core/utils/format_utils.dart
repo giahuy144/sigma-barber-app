@@ -91,8 +91,7 @@ int calculateRetainedAmount({
   required int totalPrice,
   required Duration untilAppointment,
 }) {
-  if (untilAppointment >=
-      const Duration(hours: AppConstants.freeCancelHours)) {
+  if (untilAppointment >= const Duration(hours: AppConstants.freeCancelHours)) {
     return 0;
   }
   final due = (totalPrice * AppConstants.lateCancelRetentionRate).round();

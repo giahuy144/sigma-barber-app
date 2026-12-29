@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -300,8 +300,7 @@ class _ServiceListingScreenState extends State<ServiceListingScreen> {
                         ...categories.map((category) => _FilterPill(
                               label: category,
                               selected: _category == category,
-                              onTap: () =>
-                                  setState(() => _category = category),
+                              onTap: () => setState(() => _category = category),
                             )),
                       ],
                     ),
@@ -471,11 +470,10 @@ class _PricingScreenState extends State<PricingScreen> {
                       ...grouped.entries.map((entry) => _PriceGroup(
                             category: entry.key,
                             services: entry.value,
-                            onBook: (service) =>
-                                Navigator.of(context).pushNamed('/booking',
-                                    arguments: {
-                                  'preselectedServiceId': service.id
-                                }),
+                            onBook: (service) => Navigator.of(context)
+                                .pushNamed('/booking', arguments: {
+                              'preselectedServiceId': service.id
+                            }),
                           )),
                     const SizedBox(height: 12),
                     Text(strings.t('priceNote'),
@@ -592,8 +590,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                         ],
                       );
                       final search = TextField(
-                        onChanged: (value) =>
-                            setState(() => _query = value),
+                        onChanged: (value) => setState(() => _query = value),
                         decoration: InputDecoration(
                           hintText: strings.t('searchProduct'),
                           prefixIcon:
@@ -628,8 +625,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                       _ResponsiveGrid(
                         minCardWidth: 250,
                         children: products
-                            .map((product) =>
-                                _ProductTile(product: product))
+                            .map((product) => _ProductTile(product: product))
                             .toList(),
                       ),
                     const SizedBox(height: 24),
@@ -930,8 +926,8 @@ class _PriceRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final duration = strings
-        .t('durationMinutes', {'minutes': service.durationMinutes});
+    final duration =
+        strings.t('durationMinutes', {'minutes': service.durationMinutes});
     final bookButton = FilledButton(
       onPressed: onBook,
       style: FilledButton.styleFrom(
@@ -1221,8 +1217,7 @@ class _EmptyBlock extends StatelessWidget {
           child: Column(children: [
             Icon(icon, size: 36, color: AppColors.muted),
             const SizedBox(height: 12),
-            Text(title,
-                style: const TextStyle(fontWeight: FontWeight.w600)),
+            Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
             const SizedBox(height: 4),
             Text(body,
                 textAlign: TextAlign.center,
@@ -1240,8 +1235,7 @@ class _InlineError extends StatelessWidget {
     final strings = AppStrings.of(context);
     return Row(children: [
       Expanded(child: Text(strings.t('errorGeneric'))),
-      TextButton(
-          onPressed: onRetry, child: Text(strings.t('retry'))),
+      TextButton(onPressed: onRetry, child: Text(strings.t('retry'))),
     ]);
   }
 }

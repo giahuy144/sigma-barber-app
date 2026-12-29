@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
@@ -70,7 +70,8 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
     if (!ok) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_viewModel.error ?? 'Không thể gửi xác nhận chuyển khoản.'),
+          content:
+              Text(_viewModel.error ?? 'Không thể gửi xác nhận chuyển khoản.'),
         ),
       );
       return;
@@ -138,8 +139,8 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
           final item = _viewModel.appointment;
           if (item == null) {
             return _MissingAppointment(
-              message: _viewModel.error ??
-                  'Không tìm thấy thông tin đơn giữ chỗ.',
+              message:
+                  _viewModel.error ?? 'Không tìm thấy thông tin đơn giữ chỗ.',
               onRetry: _viewModel.load,
             );
           }
@@ -152,7 +153,8 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
   Widget _buildContent(BuildContext context, AppointmentModel item) {
     final vm = _viewModel;
     final isCancelled = item.status == 'cancelled' || item.status == 'no_show';
-    final disableActions = vm.isBusy || vm.isExpired || vm.isAwaitingAdmin || isCancelled;
+    final disableActions =
+        vm.isBusy || vm.isExpired || vm.isAwaitingAdmin || isCancelled;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
@@ -170,7 +172,8 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
           child: _VietQrImage(
             url: vm.vietQrUrl,
             accountNo: AppConstants.accountNo,
-            onCopyAccountNo: () => _copy(AppConstants.accountNo, 'số tài khoản'),
+            onCopyAccountNo: () =>
+                _copy(AppConstants.accountNo, 'số tài khoản'),
           ),
         ),
         const SizedBox(height: 16),
@@ -178,7 +181,8 @@ class _PaymentQrScreenState extends State<PaymentQrScreen> {
           amountToPay: vm.amountToPay,
           transferContent: vm.transferContent,
           onCopyAccountNo: () => _copy(AppConstants.accountNo, 'số tài khoản'),
-          onCopyContent: () => _copy(vm.transferContent, 'nội dung chuyển khoản'),
+          onCopyContent: () =>
+              _copy(vm.transferContent, 'nội dung chuyển khoản'),
         ),
         const SizedBox(height: 18),
         SizedBox(
@@ -643,7 +647,8 @@ class _TransferInfoCard extends StatelessWidget {
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size(0, 38),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+                  textStyle: const TextStyle(
+                      fontSize: 12.5, fontWeight: FontWeight.w600),
                 ),
               ),
               ElevatedButton.icon(
@@ -653,7 +658,8 @@ class _TransferInfoCard extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size(0, 38),
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  textStyle: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                  textStyle: const TextStyle(
+                      fontSize: 12.5, fontWeight: FontWeight.w700),
                 ),
               ),
             ],

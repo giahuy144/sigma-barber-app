@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -162,120 +162,119 @@ class _ProductsManagementBody extends StatelessWidget {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) => AlertDialog(
-          title: Text(
-              strings.t(product == null ? 'addProduct' : 'editProduct')),
+          title:
+              Text(strings.t(product == null ? 'addProduct' : 'editProduct')),
           content: SizedBox(
             width: 520,
             child: Form(
               key: key,
-            child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                TextFormField(
-                  initialValue: name,
-                  decoration: InputDecoration(
-                      labelText: strings.t('productName')),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? strings.t('invalidProductName')
-                      : null,
-                  onChanged: (value) => name = value,
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  initialValue: description,
-                  decoration: InputDecoration(
-                      labelText: strings.t('description')),
-                  maxLines: 2,
-                  onChanged: (value) => description = value,
-                ),
-                const SizedBox(height: 12),
-                DropdownButtonFormField<String>(
-                  initialValue: category,
-                  decoration: InputDecoration(
-                      labelText: strings.t('productCategory')),
-                  items: categories
-                      .map((value) =>
-                          DropdownMenuItem(value: value, child: Text(value)))
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) category = value;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  initialValue: price,
-                  keyboardType: TextInputType.number,
-                  decoration:
-                      InputDecoration(labelText: strings.t('price')),
-                  validator: (value) {
-                    final parsed = int.tryParse(value ?? '');
-                    return parsed != null && parsed > 0
-                        ? null
-                        : strings.t('invalidPrice');
-                  },
-                  onChanged: (value) => price = value,
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: [
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        try {
-                          setDialogState(() => imageError = null);
-                          final picked = await pickImageAsDataUrl();
-                          if (picked != null) {
-                            setDialogState(() => imageUrl = picked);
-                          }
-                        } catch (e) {
-                          setDialogState(() => imageError =
-                              e.toString().replaceFirst('Exception: ', ''));
-                        }
-                      },
-                      icon: const Icon(Icons.upload_file_rounded, size: 18),
-                      label: Text(imageUrl.isEmpty ? 'Chọn ảnh' : 'Đổi ảnh'),
-                    ),
-                    if (imageUrl.isNotEmpty) ...[
-                      const SizedBox(width: 8),
-                      TextButton(
-                        onPressed: () => setDialogState(() => imageUrl = ''),
-                        child: const Text('Xoá ảnh',
-                            style: TextStyle(color: AppColors.error)),
-                      ),
-                    ],
-                  ],
-                ),
-                if (imageError != null) ...[
-                  const SizedBox(height: 6),
-                  Text(imageError!,
-                      style: const TextStyle(
-                          color: AppColors.error, fontSize: 12)),
-                ],
-                if (imageUrl.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  LocalAssetImage(
-                    imagePath: imageUrl,
-                    height: 120,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                    borderRadius: BorderRadius.circular(8),
+              child: SingleChildScrollView(
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  TextFormField(
+                    initialValue: name,
+                    decoration:
+                        InputDecoration(labelText: strings.t('productName')),
+                    validator: (value) => value == null || value.trim().isEmpty
+                        ? strings.t('invalidProductName')
+                        : null,
+                    onChanged: (value) => name = value,
                   ),
-                ],
-              ]),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    initialValue: description,
+                    decoration:
+                        InputDecoration(labelText: strings.t('description')),
+                    maxLines: 2,
+                    onChanged: (value) => description = value,
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: category,
+                    decoration: InputDecoration(
+                        labelText: strings.t('productCategory')),
+                    items: categories
+                        .map((value) =>
+                            DropdownMenuItem(value: value, child: Text(value)))
+                        .toList(),
+                    onChanged: (value) {
+                      if (value != null) category = value;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    initialValue: price,
+                    keyboardType: TextInputType.number,
+                    decoration: InputDecoration(labelText: strings.t('price')),
+                    validator: (value) {
+                      final parsed = int.tryParse(value ?? '');
+                      return parsed != null && parsed > 0
+                          ? null
+                          : strings.t('invalidPrice');
+                    },
+                    onChanged: (value) => price = value,
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          try {
+                            setDialogState(() => imageError = null);
+                            final picked = await pickImageAsDataUrl();
+                            if (picked != null) {
+                              setDialogState(() => imageUrl = picked);
+                            }
+                          } catch (e) {
+                            setDialogState(() => imageError =
+                                e.toString().replaceFirst('Exception: ', ''));
+                          }
+                        },
+                        icon: const Icon(Icons.upload_file_rounded, size: 18),
+                        label: Text(imageUrl.isEmpty ? 'Chọn ảnh' : 'Đổi ảnh'),
+                      ),
+                      if (imageUrl.isNotEmpty) ...[
+                        const SizedBox(width: 8),
+                        TextButton(
+                          onPressed: () => setDialogState(() => imageUrl = ''),
+                          child: const Text('Xoá ảnh',
+                              style: TextStyle(color: AppColors.error)),
+                        ),
+                      ],
+                    ],
+                  ),
+                  if (imageError != null) ...[
+                    const SizedBox(height: 6),
+                    Text(imageError!,
+                        style: const TextStyle(
+                            color: AppColors.error, fontSize: 12)),
+                  ],
+                  if (imageUrl.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    LocalAssetImage(
+                      imagePath: imageUrl,
+                      height: 120,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ],
+                ]),
+              ),
             ),
           ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: Text(strings.t('cancel'))),
+            FilledButton(
+              onPressed: () {
+                if (!key.currentState!.validate()) return;
+                Navigator.pop(dialogContext, true);
+              },
+              child: Text(strings.t('apply')),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: Text(strings.t('cancel'))),
-          FilledButton(
-            onPressed: () {
-              if (!key.currentState!.validate()) return;
-              Navigator.pop(dialogContext, true);
-            },
-            child: Text(strings.t('apply')),
-          ),
-        ],
-      ),
       ),
     );
     if (saved != true) return;
@@ -290,8 +289,7 @@ class _ProductsManagementBody extends StatelessWidget {
     );
     final ok = await model.saveProduct(updated);
     messenger.showSnackBar(SnackBar(
-      content: Text(strings.t(
-          ok ? 'savedProduct' : 'errorGeneric')),
+      content: Text(strings.t(ok ? 'savedProduct' : 'errorGeneric')),
     ));
   }
 
@@ -319,8 +317,7 @@ class _ProductsManagementBody extends StatelessWidget {
     if (confirmed != true) return;
     final ok = await model.removeProduct(product);
     messenger.showSnackBar(SnackBar(
-      content: Text(strings.t(
-          ok ? 'deletedProduct' : 'errorGeneric')),
+      content: Text(strings.t(ok ? 'deletedProduct' : 'errorGeneric')),
     ));
   }
 }
@@ -430,11 +427,9 @@ class _MobileProductCard extends StatelessWidget {
           border: Border.all(color: AppColors.line),
           borderRadius: BorderRadius.circular(12)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(product.name,
-            style: const TextStyle(fontWeight: FontWeight.w700)),
+        Text(product.name, style: const TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 5),
-        Text(product.category,
-            style: const TextStyle(color: AppColors.muted)),
+        Text(product.category, style: const TextStyle(color: AppColors.muted)),
         if (product.description.isNotEmpty) ...[
           const SizedBox(height: 6),
           Text(product.description,

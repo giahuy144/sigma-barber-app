@@ -11,7 +11,8 @@ Future<String?> pickImageAsDataUrl({int maxBytes = 15 * 1024 * 1024}) async {
   if (files == null || files.isEmpty) return null;
   final file = files.first;
   // ignore: avoid_print
-  print('[ImagePicker] 1. Selected file=${file.name} size=${file.size} type=${file.type}');
+  print(
+      '[ImagePicker] 1. Selected file=${file.name} size=${file.size} type=${file.type}');
   if (file.size > maxBytes) {
     throw Exception('Ảnh vượt quá 15MB.');
   }
@@ -67,8 +68,8 @@ Future<String?> pickImageAsDataUrl({int maxBytes = 15 * 1024 * 1024}) async {
   img.src = rawDataUrl;
   await loadCompleter.future;
 
-  final w = img.naturalWidth ?? 0;
-  final h = img.naturalHeight ?? 0;
+  final w = img.naturalWidth;
+  final h = img.naturalHeight;
   if (w <= 0 || h <= 0) {
     throw Exception('Ảnh không hợp lệ.');
   }
@@ -82,6 +83,7 @@ Future<String?> pickImageAsDataUrl({int maxBytes = 15 * 1024 * 1024}) async {
   ctx.drawImageScaled(img, 0, 0, targetW, targetH);
   final out = canvas.toDataUrl('image/jpeg', 0.88);
   // ignore: avoid_print
-  print('[ImagePicker] 2. Resized ${w}x$h -> ${targetW}x$targetH, dataUrl.length=${out.length}');
+  print(
+      '[ImagePicker] 2. Resized ${w}x$h -> ${targetW}x$targetH, dataUrl.length=${out.length}');
   return out;
 }

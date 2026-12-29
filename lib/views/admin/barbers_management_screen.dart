@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -54,8 +54,9 @@ class _BarbersManagementScreenState extends State<BarbersManagementScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(
-            current == null ? 'Đã thêm thợ cắt tóc.' : 'Đã cập nhật thợ cắt tóc.'),
+        content: Text(current == null
+            ? 'Đã thêm thợ cắt tóc.'
+            : 'Đã cập nhật thợ cắt tóc.'),
       ),
     );
   }
@@ -250,8 +251,8 @@ class _BarberDialogState extends State<_BarberDialog> {
 
   void _save() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
-    final id = widget.barber?.id ??
-        'barber-${DateTime.now().millisecondsSinceEpoch}';
+    final id =
+        widget.barber?.id ?? 'barber-${DateTime.now().millisecondsSinceEpoch}';
     Navigator.of(context).pop(BarberModel(
       id: id,
       name: _name.text.trim(),

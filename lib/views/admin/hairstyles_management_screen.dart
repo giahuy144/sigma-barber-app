@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -235,7 +235,8 @@ class _HairstyleDialogState extends State<_HairstyleDialog> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _imageError = e.toString().replaceFirst('Exception: ', ''));
+        setState(
+            () => _imageError = e.toString().replaceFirst('Exception: ', ''));
       }
     }
   }
@@ -255,8 +256,8 @@ class _HairstyleDialogState extends State<_HairstyleDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-        title: Text(
-            widget.hairstyle == null ? 'Thêm kiểu tóc' : 'Sửa kiểu tóc'),
+        title:
+            Text(widget.hairstyle == null ? 'Thêm kiểu tóc' : 'Sửa kiểu tóc'),
         content: SizedBox(
           width: 420,
           child: Form(

@@ -6,7 +6,8 @@ import 'package:barber_shop_booking/data/repositories/mock/mock_repositories.dar
 import 'package:barber_shop_booking/data/repositories/salon_repository.dart';
 import 'package:barber_shop_booking/main.dart';
 import 'package:barber_shop_booking/view_models/auth_viewmodel.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
@@ -31,7 +32,8 @@ Future<void> pumpApp(WidgetTester tester, {required Size size}) async {
     child: const BarberApp(),
   ));
   await tester.pump();
-  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+  await tester
+      .runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
   await tester.pumpAndSettle();
 }
 
@@ -78,6 +80,10 @@ const _seedAppointment = AppointmentModel(
 void main() {
   setUpAll(() async {
     await initializeDateFormatting('vi');
+  });
+
+  setUp(() {
+    rootBundle.clear();
   });
 
   for (final size in [const Size(1440, 900), const Size(390, 844)]) {
@@ -137,8 +143,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(
         find.widgetWithText(TextFormField, 'Tên khách'), 'Khách Mới');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Số điện thoại'),
-        '0987654321');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Số điện thoại'), '0987654321');
     await tester.tap(find.textContaining('Cắt tóc nam ·').first);
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Thêm lịch hẹn'));

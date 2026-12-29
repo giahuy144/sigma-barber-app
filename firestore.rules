@@ -1,2 +1,101 @@
-// TODO (TV1): Viết Security Rules cho Firestore (thay thế test mode).
-// Quy ước: Vai trò Admin xác định qua collection admins/<uid>, không lưu role trong users.
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // Danh mục công khai: ai cũng đọc được, chỉ Admin mới được ghi.
+    match /services/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /products/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /hairstyles/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /barbers/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /timeSlots/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    match /shop/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Hồ sơ người dùng: chỉ chủ tài khoản hoặc Admin.
+    match /users/{uid} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow create, update: if isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Danh sách quyền Admin: chỉ chính user đó kiểm tra document của mình.
+    match /admins/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Lịch hẹn: khách xem/tạo/cập nhật hạn chế đơn của mình; Admin toàn quyền.
+    match /appointments/{id} {
+      allow read: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isAdmin()
+        || (isSignedIn()
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.status == 'awaiting_payment');
+      allow update: if isAdmin()
+        || (isSignedIn()
+          && resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.revenueAmount == resource.data.revenueAmount
+          && (
+            request.resource.data.status == resource.data.status
+            || (resource.data.status == 'awaiting_payment'
+              && request.resource.data.status == 'pending')
+            || (resource.data.status in ['awaiting_payment', 'pending', 'confirmed']
+              && request.resource.data.status == 'cancelled')
+          ));
+      allow delete: if isAdmin();
+    }
+
+    // Khung giờ giữ chỗ / đã đặt.
+    match /slots/{slotId} {
+      allow read: if true;
+      allow create: if isAdmin()
+        || (isSignedIn() && request.resource.data.userId == request.auth.uid);
+      allow update: if isAdmin()
+        || (isSignedIn()
+          && request.resource.data.userId == request.auth.uid
+          && (
+            resource.data.userId == request.auth.uid
+            || (resource.data.status == 'held'
+              && resource.data.expiresAt < request.time)
+          ));
+      allow delete: if isAdmin()
+        || (isSignedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -97,8 +97,9 @@ class BookingViewModel extends ChangeNotifier {
   int get requiredSlots => requiredSlotCount(totalMinutes);
 
   /// Giờ kết thúc dự kiến (`HH:mm`) hoặc `null` nếu chưa chọn giờ.
-  String? get endTime =>
-      selectedTime == null ? null : calculateEndTime(selectedTime!, totalMinutes);
+  String? get endTime => selectedTime == null
+      ? null
+      : calculateEndTime(selectedTime!, totalMinutes);
 
   /// Tập hợp các mốc giờ đang bận (held còn hạn / booked) của thợ đã chọn.
   Set<String> get busyTimes => occupiedSlots
@@ -336,8 +337,7 @@ class BookingViewModel extends ChangeNotifier {
     final barber = selectedBarber!;
     final startTime = selectedTime!;
     final option = paymentOption!;
-    final breakdown =
-        calculatePricing(selectedServices, paymentOption: option);
+    final breakdown = calculatePricing(selectedServices, paymentOption: option);
     final occupiedTimes = occupiedStartTimes(startTime, totalMinutes);
     final end = calculateEndTime(startTime, totalMinutes);
 

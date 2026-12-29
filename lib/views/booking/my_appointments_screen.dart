@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
@@ -167,78 +167,79 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: AnimatedBuilder(
-        animation: _viewModel,
-        builder: (context, _) {
-          if (auth.user == null) {
-            return _LoginPrompt(
-              onLogin: () => Navigator.of(context).pushNamed('/login'),
-            );
-          }
-          final items = _viewModel.appointments.where(_matches).toList();
-          return RefreshIndicator(
-            color: AppColors.brand,
-            backgroundColor: AppColors.surface,
-            onRefresh: () async {
-              if (uid != null) _viewModel.watch(uid);
-            },
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-              children: [
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: ['Sắp tới', 'Hoàn thành', 'Đã hủy']
-                      .asMap()
-                      .entries
-                      .map(
-                        (entry) => ChoiceChip(
-                          label: Text(entry.value),
-                          selected: _tab == entry.key,
-                          onSelected: (_) => setState(() => _tab = entry.key),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const SizedBox(height: 16),
-                if (_viewModel.isLoading)
-                  const Padding(
-                    padding: EdgeInsets.all(36),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (_viewModel.error != null)
-                  _MessageCard(
-                    icon: Icons.error_outline_rounded,
-                    title: 'Không thể tải lịch hẹn',
-                    message: _viewModel.error!,
-                    actionLabel: 'Thử lại',
-                    onAction: () {
-                      if (uid != null) _viewModel.watch(uid);
-                    },
-                  )
-                else if (items.isEmpty)
-                  _MessageCard(
-                    icon: Icons.event_busy_outlined,
-                    title: 'Chưa có lịch hẹn',
-                    message: _tab == 0
-                        ? 'Bạn chưa có lịch hẹn sắp tới. Hãy đặt lịch để trải nghiệm dịch vụ tại Sigma Barber.'
-                        : 'Không có lịch hẹn nào trong mục này.',
-                  )
-                else
-                  ...items.map(
-                    (item) => _AppointmentCard(
-                      appointment: item,
-                      cancelling: _cancellingId == item.id,
-                      onCancel: () => _confirmCancel(item),
+            animation: _viewModel,
+            builder: (context, _) {
+              if (auth.user == null) {
+                return _LoginPrompt(
+                  onLogin: () => Navigator.of(context).pushNamed('/login'),
+                );
+              }
+              final items = _viewModel.appointments.where(_matches).toList();
+              return RefreshIndicator(
+                color: AppColors.brand,
+                backgroundColor: AppColors.surface,
+                onRefresh: () async {
+                  if (uid != null) _viewModel.watch(uid);
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: ['Sắp tới', 'Hoàn thành', 'Đã hủy']
+                          .asMap()
+                          .entries
+                          .map(
+                            (entry) => ChoiceChip(
+                              label: Text(entry.value),
+                              selected: _tab == entry.key,
+                              onSelected: (_) =>
+                                  setState(() => _tab = entry.key),
+                            ),
+                          )
+                          .toList(),
                     ),
-                  ),
-              ],
-            ),
-          );
-        },
+                    const SizedBox(height: 16),
+                    if (_viewModel.isLoading)
+                      const Padding(
+                        padding: EdgeInsets.all(36),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (_viewModel.error != null)
+                      _MessageCard(
+                        icon: Icons.error_outline_rounded,
+                        title: 'Không thể tải lịch hẹn',
+                        message: _viewModel.error!,
+                        actionLabel: 'Thử lại',
+                        onAction: () {
+                          if (uid != null) _viewModel.watch(uid);
+                        },
+                      )
+                    else if (items.isEmpty)
+                      _MessageCard(
+                        icon: Icons.event_busy_outlined,
+                        title: 'Chưa có lịch hẹn',
+                        message: _tab == 0
+                            ? 'Bạn chưa có lịch hẹn sắp tới. Hãy đặt lịch để trải nghiệm dịch vụ tại Sigma Barber.'
+                            : 'Không có lịch hẹn nào trong mục này.',
+                      )
+                    else
+                      ...items.map(
+                        (item) => _AppointmentCard(
+                          appointment: item,
+                          cancelling: _cancellingId == item.id,
+                          onCancel: () => _confirmCancel(item),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ),
       ),
-    ),
-    ),
     );
   }
 }
@@ -324,7 +325,8 @@ class _AppointmentCard extends StatelessWidget {
           const SizedBox(height: 12),
           const Divider(height: 1),
           const SizedBox(height: 10),
-          _AmountRow(label: 'Tổng tiền', value: formatVnd(appointment.totalPrice)),
+          _AmountRow(
+              label: 'Tổng tiền', value: formatVnd(appointment.totalPrice)),
           _AmountRow(
             label: 'Đã thanh toán',
             value: formatVnd(appointment.paidAmount),

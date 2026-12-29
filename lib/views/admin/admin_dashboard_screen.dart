@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -57,7 +57,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final ok = await action();
     if (!mounted) return;
     _showSnack(
-      ok ? successMessage : (_vm.error ?? 'Thao tác thất bại. Vui lòng thử lại.'),
+      ok
+          ? successMessage
+          : (_vm.error ?? 'Thao tác thất bại. Vui lòng thử lại.'),
     );
   }
 
@@ -213,7 +215,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             tooltip: 'Quản lý bảng giá dịch vụ',
             icon: const Icon(Icons.receipt_long_outlined),
             onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const PricingManagementScreen()),
+              MaterialPageRoute(
+                  builder: (_) => const PricingManagementScreen()),
             ),
           ),
           IconButton(
@@ -258,9 +261,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           }
           final visible = _vm.visibleAppointments;
           final initialLoading = _vm.isLoading && _vm.appointments.isEmpty;
-          final initialError = _vm.error != null &&
-              _vm.appointments.isEmpty &&
-              !_vm.isLoading;
+          final initialError =
+              _vm.error != null && _vm.appointments.isEmpty && !_vm.isLoading;
 
           return RefreshIndicator(
             color: AppColors.brand,
@@ -371,8 +373,9 @@ class _RevenueCard extends StatelessWidget {
     final sameDay = range.from.year == range.to.year &&
         range.from.month == range.to.month &&
         range.from.day == range.to.day;
-    final rangeLabel =
-        sameDay ? formatDate(range.from) : '${formatDate(range.from)} – ${formatDate(range.to)}';
+    final rangeLabel = sameDay
+        ? formatDate(range.from)
+        : '${formatDate(range.from)} – ${formatDate(range.to)}';
 
     return Container(
       padding: const EdgeInsets.all(16),
@@ -743,8 +746,7 @@ class _AppointmentCard extends StatelessWidget {
     final paymentText = isFull
         ? 'CK ĐỦ 100%'
         : 'CỌC 30% • Thu thêm ${formatVnd(item.remainingAmount)}';
-    final paymentColor =
-        isFull ? AppColors.success : const Color(0xFFFFB74D);
+    final paymentColor = isFull ? AppColors.success : const Color(0xFFFFB74D);
     final serviceItems = item.items
         .where((entry) => (entry['name']?.toString() ?? '').trim().isNotEmpty)
         .toList();
@@ -807,7 +809,9 @@ class _AppointmentCard extends StatelessWidget {
           const SizedBox(height: 5),
           _InfoLine(
             icon: Icons.content_cut_rounded,
-            text: item.barberName.trim().isEmpty ? 'Chưa rõ thợ' : item.barberName,
+            text: item.barberName.trim().isEmpty
+                ? 'Chưa rõ thợ'
+                : item.barberName,
           ),
           const SizedBox(height: 5),
           _InfoLine(
@@ -876,9 +880,7 @@ class _AppointmentCard extends StatelessWidget {
                 Row(
                   children: [
                     Icon(
-                      isFull
-                          ? Icons.verified_rounded
-                          : Icons.payments_outlined,
+                      isFull ? Icons.verified_rounded : Icons.payments_outlined,
                       size: 18,
                       color: paymentColor,
                     ),

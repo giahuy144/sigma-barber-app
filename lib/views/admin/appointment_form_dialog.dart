@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/format_utils.dart';
@@ -90,7 +90,8 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
         specialty: '',
       ));
     }
-    _barberId = existing?.barberId ?? (_barbers.isNotEmpty ? _barbers.first.id : '');
+    _barberId =
+        existing?.barberId ?? (_barbers.isNotEmpty ? _barbers.first.id : '');
     _times = widget.timeSlots.map((slot) => slot.time).toList();
     final initialTime = existing?.timeSlot ?? '';
     if (initialTime.isNotEmpty && !_times.contains(initialTime)) {
@@ -102,9 +103,8 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
     _status = existing != null && _statuses.containsKey(existing.status)
         ? existing.status
         : 'pending';
-    _paymentOption = existing?.paymentOption == 'deposit_30'
-        ? 'deposit_30'
-        : 'full';
+    _paymentOption =
+        existing?.paymentOption == 'deposit_30' ? 'deposit_30' : 'full';
     _date = DateTime.tryParse(existing?.date ?? '') ?? DateTime.now();
   }
 
@@ -134,9 +134,8 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
     if (!_formKey.currentState!.validate() || !servicesValid) return;
 
     final existing = widget.appointment;
-    final chosen = _services
-        .where((s) => _selectedServiceIds.contains(s.id))
-        .toList();
+    final chosen =
+        _services.where((s) => _selectedServiceIds.contains(s.id)).toList();
     final items = chosen
         .map((s) => <String, dynamic>{
               'serviceId': s.id,
@@ -145,8 +144,7 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
               'durationMinutes': s.durationMinutes,
             })
         .toList();
-    final pricing =
-        calculatePricing(chosen, paymentOption: _paymentOption);
+    final pricing = calculatePricing(chosen, paymentOption: _paymentOption);
     final totalPrice = pricing.totalPrice;
     final totalDuration = pricing.totalDurationMinutes;
     final paid = pricing.paidAmount;
@@ -207,8 +205,7 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
     return Dialog(
       backgroundColor: AppColors.canvas,
       surfaceTintColor: Colors.transparent,
-      insetPadding:
-          const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -350,7 +347,8 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                         children: [
                           Expanded(
                             child: DropdownButtonFormField<String>(
-                              initialValue: _barberId.isEmpty ? null : _barberId,
+                              initialValue:
+                                  _barberId.isEmpty ? null : _barberId,
                               isExpanded: true,
                               decoration:
                                   const InputDecoration(labelText: 'Thợ cắt'),
@@ -377,8 +375,8 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                             child: DropdownButtonFormField<String>(
                               initialValue: _time.isEmpty ? null : _time,
                               isExpanded: true,
-                              decoration:
-                                  const InputDecoration(labelText: 'Giờ bắt đầu'),
+                              decoration: const InputDecoration(
+                                  labelText: 'Giờ bắt đầu'),
                               items: _times
                                   .map((time) => DropdownMenuItem(
                                         value: time,
@@ -418,8 +416,8 @@ class _AppointmentFormDialogState extends State<AppointmentFormDialog> {
                             child: DropdownButtonFormField<String>(
                               initialValue: _status,
                               isExpanded: true,
-                              decoration:
-                                  const InputDecoration(labelText: 'Trạng thái'),
+                              decoration: const InputDecoration(
+                                  labelText: 'Trạng thái'),
                               items: _statuses.entries
                                   .map((entry) => DropdownMenuItem(
                                         value: entry.key,
