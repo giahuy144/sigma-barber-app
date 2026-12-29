@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -113,6 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   // 1. Banner + thẻ giới thiệu tiệm
                   _HeroBanner(
                     shopInfo: viewModel.shopInfo,
+                    homeImages: viewModel.homeImages,
                     onBookNow: () => _openBooking(),
                   ),
                   if (viewModel.shopInfo != null)
@@ -179,16 +182,283 @@ class _HomeScreenState extends State<HomeScreen> {
 // ---------------------------------------------------------------------------
 
 class _HeroBanner extends StatelessWidget {
-  const _HeroBanner({required this.shopInfo, required this.onBookNow});
+  const _HeroBanner({
+    required this.shopInfo,
+    required this.homeImages,
+    required this.onBookNow,
+  });
 
   final ShopInfoModel? shopInfo;
+  final List<String> homeImages;
   final VoidCallback onBookNow;
 
   @override
   Widget build(BuildContext context) {
+    final images = homeImages
+        .map((path) => path.trim())
+        .where((path) => path.isNotEmpty)
+        .toList(growable: false);
     final name = (shopInfo?.name.trim().isNotEmpty ?? false)
         ? shopInfo!.name.trim()
         : 'Sigma Barber';
+
+    if (images.isEmpty) {
+      return _HeroFallback(name: name, onBookNow: onBookNow);
+    }
+
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      height: 230,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.line),
+        color: AppColors.sand,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: _HeroCarousel(
+        images: images,
+        shopName: name,
+        onBookNow: onBookNow,
+      ),
+    );
+  }
+}
+
+/// Banner ảnh trang chủ tự động chuyển ảnh theo thời gian, hỗ trợ vuốt tay
+/// và chấm chỉ báo có thể bấm để chuyển ảnh.
+class _HeroCarousel extends StatefulWidget {
+  const _HeroCarousel({
+    required this.images,
+    required this.shopName,
+    required this.onBookNow,
+  });
+
+  final List<String> images;
+  final String shopName;
+  final VoidCallback onBookNow;
+
+  @override
+  State<_HeroCarousel> createState() => _HeroCarouselState();
+}
+
+class _HeroCarouselState extends State<_HeroCarousel> {
+  static const _autoPlayInterval = Duration(seconds: 4);
+  static const _transitionDuration = Duration(milliseconds: 500);
+
+  late PageController _controller;
+  Timer? _timer;
+  int _initialPage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _resetController();
+    _startAutoPlay();
+  }
+
+  @override
+  void didUpdateWidget(covariant _HeroCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_sameImages(oldWidget.images, widget.images)) {
+      _timer?.cancel();
+      final oldController = _controller;
+      _resetController();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        oldController.dispose();
+      });
+      _startAutoPlay();
+    }
+  }
+
+  void _resetController() {
+    final count = widget.images.length;
+    _initialPage = count > 1 ? count * 1000 : 0;
+    _controller = PageController(initialPage: _initialPage);
+  }
+
+  void _startAutoPlay() {
+    _timer?.cancel();
+    if (widget.images.length < 2) return;
+    _timer = Timer.periodic(_autoPlayInterval, (_) {
+      if (!mounted || !_controller.hasClients) return;
+      final position = _controller.position;
+      if (position.isScrollingNotifier.value) return;
+      final current = _controller.page?.round() ?? _initialPage;
+      _controller.animateToPage(
+        current + 1,
+        duration: _transitionDuration,
+        curve: Curves.easeInOut,
+      );
+    });
+  }
+
+  bool _sameImages(List<String> a, List<String> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  int _currentIndex(int count) {
+    final page = _controller.hasClients
+        ? (_controller.page?.round() ?? _initialPage)
+        : _initialPage;
+    return page % count;
+  }
+
+  void _goToDot(int index) {
+    final count = widget.images.length;
+    if (count < 2 || !_controller.hasClients) return;
+    final current = _controller.page?.round() ?? _initialPage;
+    final currentIndex = current % count;
+    if (currentIndex == index) return;
+    _controller.animateToPage(
+      current + (index - currentIndex),
+      duration: _transitionDuration,
+      curve: Curves.easeInOut,
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = widget.images.length;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        PageView.builder(
+          controller: _controller,
+          itemCount: count > 1 ? null : 1,
+          onPageChanged: (_) {
+            if (mounted) setState(() {});
+          },
+          itemBuilder: (context, index) {
+            final image = widget.images[index % count];
+            return LocalAssetImage(
+              imagePath: image,
+              fit: BoxFit.cover,
+              fallbackIcon: Icons.storefront_outlined,
+            );
+          },
+        ),
+        // Lớp phủ tối giúp chữ luôn đọc được trên mọi ảnh.
+        const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: [0.25, 1.0],
+              colors: [Color(0x1A000000), Color(0xD9000000)],
+            ),
+          ),
+        ),
+        Positioned(
+          left: 20,
+          right: 20,
+          bottom: 18,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'SIGMA BARBER',
+                style: TextStyle(
+                  color: Colors.white70,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.6,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                widget.shopName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.4,
+                  shadows: [Shadow(color: Color(0x66000000), blurRadius: 8)],
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Gọn gàng, đúng chất bạn — đặt lịch nhanh, giữ chỗ tận nơi.',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: Colors.white70, fontSize: 13),
+              ),
+              const SizedBox(height: 12),
+              ElevatedButton.icon(
+                onPressed: widget.onBookNow,
+                icon: const Icon(Icons.calendar_month_rounded, size: 18),
+                label: Text(AppStrings.of(context).t('bookNow')),
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(0, 40),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (count > 1)
+          Positioned(
+            top: 14,
+            right: 14,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+              decoration: BoxDecoration(
+                color: const Color(0x66000000),
+                borderRadius: BorderRadius.circular(999),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var i = 0; i < count; i++)
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _goToDot(i),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 250),
+                          width: _currentIndex(count) == i ? 18 : 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: _currentIndex(count) == i
+                                ? Colors.white
+                                : Colors.white54,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _HeroFallback extends StatelessWidget {
+  const _HeroFallback({required this.name, required this.onBookNow});
+
+  final String name;
+  final VoidCallback onBookNow;
+
+  @override
+  Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       constraints: const BoxConstraints(minHeight: 190),

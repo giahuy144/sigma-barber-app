@@ -16,6 +16,7 @@ class HomeViewModel extends ChangeNotifier {
   ShopInfoModel? shopInfo;
   List<HairstyleModel> hairstyles = const [];
   List<ServiceModel> services = const [];
+  List<String> homeImages = const [];
   String searchQuery = '';
   bool _disposed = false;
 
@@ -31,7 +32,7 @@ class HomeViewModel extends ChangeNotifier {
         .toList();
   }
 
-  /// Tải song song thông tin tiệm, danh sách kiểu tóc và gói dịch vụ.
+  /// Tải song song thông tin tiệm, danh sách kiểu tóc, gói dịch vụ và ảnh banner.
   Future<void> loadHomeData() async {
     isLoading = true;
     errorMessage = null;
@@ -41,11 +42,13 @@ class HomeViewModel extends ChangeNotifier {
         _salon.getShopInfo(),
         _salon.getHairstyles(),
         _salon.getServices(),
+        _salon.getHomeImages(),
       ]);
       if (_disposed) return;
       shopInfo = results[0] as ShopInfoModel;
       hairstyles = results[1] as List<HairstyleModel>;
       services = results[2] as List<ServiceModel>;
+      homeImages = results[3] as List<String>;
     } catch (exception) {
       if (_disposed) return;
       errorMessage = exception.toString().replaceFirst('Exception: ', '');

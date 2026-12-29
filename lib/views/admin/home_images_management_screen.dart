@@ -129,7 +129,7 @@ class _HomeImagesManagementScreenState
                     ),
                     const SizedBox(height: 12),
                     const Text(
-                      'Ảnh đầu tiên trong danh sách được dùng làm ảnh banner chính trên Trang chủ.',
+                      'Các ảnh trong danh sách sẽ tự động chuyển thành banner trên Trang chủ (ảnh đầu tiên hiển thị trước).',
                       style: TextStyle(color: AppColors.muted, fontSize: 13),
                     ),
                     const SizedBox(height: 20),
@@ -161,9 +161,8 @@ class _HomeImagesManagementScreenState
                                 fallbackIcon: Icons.storefront_outlined,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              title: Text(i == 0
-                                  ? 'Ảnh #1 (Banner chính)'
-                                  : 'Ảnh #${i + 1}'),
+                              title: Text(
+                                  i == 0 ? 'Ảnh #1 (Banner)' : 'Ảnh #${i + 1}'),
                               trailing: Wrap(
                                 spacing: 4,
                                 children: [
