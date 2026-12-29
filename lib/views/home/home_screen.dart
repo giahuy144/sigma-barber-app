@@ -22,11 +22,30 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with WidgetsBindingObserver {
+  late final HomeViewModel _viewModel;
   final _searchController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    _viewModel = HomeViewModel(context.read<SalonRepository>())..loadHomeData();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Quay lại app (hoặc tab trình duyệt) thì làm mới dữ liệu, gồm cả ảnh banner.
+    if (state == AppLifecycleState.resumed) {
+      _viewModel.loadHomeData();
+    }
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _viewModel.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -86,9 +105,8 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
       ),
-      body: ChangeNotifierProvider<HomeViewModel>(
-        create: (context) =>
-            HomeViewModel(context.read<SalonRepository>())..loadHomeData(),
+      body: ChangeNotifierProvider<HomeViewModel>.value(
+        value: _viewModel,
         child: Consumer<HomeViewModel>(
           builder: (context, viewModel, _) {
             if (viewModel.isLoading &&

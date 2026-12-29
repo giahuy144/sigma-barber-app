@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -27,6 +29,7 @@ class _HomeScreenState extends State<HomeScreen> {
   late Future<List<HairstyleModel>> _styles;
   late Future<List<BarberModel>> _barbers;
   late Future<ShopInfoModel> _shopInfo;
+  late Future<List<String>> _homeImages;
 
   @override
   void didChangeDependencies() {
@@ -45,6 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _styles = salon.getHairstyles();
     _barbers = salon.getBarbers();
     _shopInfo = salon.getShopInfo();
+    _homeImages = salon.getHomeImages();
   }
 
   void _reload() {
@@ -80,7 +84,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     hero,
                     const SizedBox(height: 18),
-                    _HeroPhoto(shopInfo: _shopInfo, height: 320),
+                    _HeroPhoto(
+                      shopInfo: _shopInfo,
+                      homeImages: _homeImages,
+                      height: 320,
+                    ),
                   ],
                 );
               }
@@ -88,7 +96,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 children: [
                   Expanded(child: hero),
                   const SizedBox(width: 28),
-                  Expanded(child: _HeroPhoto(shopInfo: _shopInfo, height: 420)),
+                  Expanded(
+                    child: _HeroPhoto(
+                      shopInfo: _shopInfo,
+                      homeImages: _homeImages,
+                      height: 420,
+                    ),
+                  ),
                 ],
               );
             }),
@@ -1024,22 +1038,146 @@ class _PriceRow extends StatelessWidget {
 }
 
 class _HeroPhoto extends StatelessWidget {
-  const _HeroPhoto({required this.shopInfo, required this.height});
+  const _HeroPhoto({
+    required this.shopInfo,
+    required this.homeImages,
+    required this.height,
+  });
   final Future<ShopInfoModel> shopInfo;
+  final Future<List<String>> homeImages;
   final double height;
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<ShopInfoModel>(
-        future: shopInfo,
-        builder: (context, snapshot) => LocalAssetImage(
-          imagePath: snapshot.data?.heroImageUrl,
-          height: height,
-          width: double.infinity,
-          fit: BoxFit.cover,
-          fallbackIcon: Icons.storefront_outlined,
-          borderRadius: BorderRadius.circular(16),
-        ),
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<String>>(
+      future: homeImages,
+      builder: (context, imagesSnapshot) {
+        final images = (imagesSnapshot.data ?? const <String>[])
+            .map((path) => path.trim())
+            .where((path) => path.isNotEmpty)
+            .toList(growable: false);
+        if (images.isNotEmpty) {
+          return _HeroBannerCarousel(images: images, height: height);
+        }
+        return FutureBuilder<ShopInfoModel>(
+          future: shopInfo,
+          builder: (context, snapshot) => LocalAssetImage(
+            imagePath: snapshot.data?.heroImageUrl,
+            height: height,
+            width: double.infinity,
+            fit: BoxFit.cover,
+            fallbackIcon: Icons.storefront_outlined,
+            borderRadius: BorderRadius.circular(16),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Khung ảnh bìa trang chủ tự động chuyển ảnh, giữ nguyên kích thước và bo góc
+/// như ảnh tĩnh ban đầu; hỗ trợ vuốt tay trên màn hình cảm ứng.
+class _HeroBannerCarousel extends StatefulWidget {
+  const _HeroBannerCarousel({required this.images, required this.height});
+  final List<String> images;
+  final double height;
+
+  @override
+  State<_HeroBannerCarousel> createState() => _HeroBannerCarouselState();
+}
+
+class _HeroBannerCarouselState extends State<_HeroBannerCarousel> {
+  static const _autoPlayInterval = Duration(seconds: 4);
+  static const _transitionDuration = Duration(milliseconds: 600);
+
+  late PageController _controller;
+  Timer? _timer;
+  int _initialPage = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _resetController();
+    _startAutoPlay();
+  }
+
+  @override
+  void didUpdateWidget(covariant _HeroBannerCarousel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_sameImages(oldWidget.images, widget.images)) {
+      _timer?.cancel();
+      final oldController = _controller;
+      _resetController();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        oldController.dispose();
+      });
+      _startAutoPlay();
+    }
+  }
+
+  void _resetController() {
+    final count = widget.images.length;
+    _initialPage = count > 1 ? count * 1000 : 0;
+    _controller = PageController(initialPage: _initialPage);
+  }
+
+  void _startAutoPlay() {
+    _timer?.cancel();
+    if (widget.images.length < 2) return;
+    _timer = Timer.periodic(_autoPlayInterval, (_) {
+      if (!mounted || !_controller.hasClients) return;
+      final position = _controller.position;
+      if (position.isScrollingNotifier.value) return;
+      final current = _controller.page?.round() ?? _initialPage;
+      _controller.animateToPage(
+        current + 1,
+        duration: _transitionDuration,
+        curve: Curves.easeInOut,
       );
+    });
+  }
+
+  bool _sameImages(List<String> a, List<String> b) {
+    if (identical(a, b)) return true;
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final count = widget.images.length;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: SizedBox(
+        height: widget.height,
+        width: double.infinity,
+        child: PageView.builder(
+          controller: _controller,
+          itemCount: count > 1 ? null : 1,
+          itemBuilder: (context, index) {
+            final image = widget.images[index % count];
+            return LocalAssetImage(
+              imagePath: image,
+              height: widget.height,
+              width: double.infinity,
+              fit: BoxFit.cover,
+              fallbackIcon: Icons.storefront_outlined,
+            );
+          },
+        ),
+      ),
+    );
+  }
 }
 
 class _HeroPanel extends StatelessWidget {

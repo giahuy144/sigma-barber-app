@@ -39,12 +39,16 @@ class LocalAssetImage extends StatelessWidget {
       final comma = path.indexOf(',');
       if (comma > 0) {
         try {
-          final bytes = base64Decode(path.substring(comma + 1));
+          // Bỏ khoảng trắng/xuống dòng nếu dữ liệu base64 bị định dạng lại.
+          final payload =
+              path.substring(comma + 1).replaceAll(RegExp(r'\s+'), '');
+          final bytes = base64Decode(payload);
           image = Image.memory(
             bytes,
             width: width,
             height: height,
             fit: fit,
+            gaplessPlayback: true,
             errorBuilder: (context, error, stackTrace) => _placeholder(),
           );
         } catch (_) {
@@ -53,6 +57,14 @@ class LocalAssetImage extends StatelessWidget {
       } else {
         image = _placeholder();
       }
+    } else if (path.startsWith('http://') || path.startsWith('https://')) {
+      image = Image.network(
+        path,
+        width: width,
+        height: height,
+        fit: fit,
+        errorBuilder: (context, error, stackTrace) => _placeholder(),
+      );
     } else {
       image = Image.asset(
         path,

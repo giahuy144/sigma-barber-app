@@ -7,7 +7,9 @@ import '../data/repositories/salon_repository.dart';
 
 /// ViewModel cho Trang chủ: giới thiệu tiệm, kiểu tóc, gói dịch vụ & tìm kiếm.
 class HomeViewModel extends ChangeNotifier {
-  HomeViewModel(this._salon);
+  HomeViewModel(this._salon) {
+    _salon.addListener(_onSalonChanged);
+  }
 
   final SalonRepository _salon;
 
@@ -19,6 +21,14 @@ class HomeViewModel extends ChangeNotifier {
   List<String> homeImages = const [];
   String searchQuery = '';
   bool _disposed = false;
+  bool _loading = false;
+  bool _reloadRequested = false;
+
+  /// Tự động tải lại dữ liệu khi quản trị viên cập nhật ảnh/dịch vụ/kiểu tóc...
+  void _onSalonChanged() {
+    if (_disposed) return;
+    loadHomeData();
+  }
 
   /// Danh sách dịch vụ sau khi lọc theo [searchQuery] (không phân biệt hoa/thường).
   List<ServiceModel> get filteredServices {
@@ -34,6 +44,12 @@ class HomeViewModel extends ChangeNotifier {
 
   /// Tải song song thông tin tiệm, danh sách kiểu tóc, gói dịch vụ và ảnh banner.
   Future<void> loadHomeData() async {
+    if (_disposed) return;
+    if (_loading) {
+      _reloadRequested = true;
+      return;
+    }
+    _loading = true;
     isLoading = true;
     errorMessage = null;
     _safeNotify();
@@ -53,9 +69,14 @@ class HomeViewModel extends ChangeNotifier {
       if (_disposed) return;
       errorMessage = exception.toString().replaceFirst('Exception: ', '');
     } finally {
+      _loading = false;
       if (!_disposed) {
         isLoading = false;
         _safeNotify();
+        if (_reloadRequested) {
+          _reloadRequested = false;
+          loadHomeData();
+        }
       }
     }
   }
@@ -76,6 +97,7 @@ class HomeViewModel extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _salon.removeListener(_onSalonChanged);
     super.dispose();
   }
 }

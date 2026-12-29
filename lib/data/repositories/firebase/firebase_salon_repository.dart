@@ -148,7 +148,12 @@ class FirebaseSalonRepository extends SalonRepository {
         await _firestore.collection('shop').doc('homeImages').get();
     final data = document.data();
     if (data == null) return const [];
-    return List<String>.from(data['images'] ?? const []);
+    final raw = data['images'];
+    if (raw is! List) return const [];
+    return raw
+        .map((item) => item?.toString().trim() ?? '')
+        .where((item) => item.isNotEmpty)
+        .toList(growable: false);
   }
 
   @override
