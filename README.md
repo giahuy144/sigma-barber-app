@@ -147,15 +147,8 @@ flutter analyze
 flutter test
 flutter build web
 ```
+Các thành viên khác chỉ cần pull code về và chạy:
 
-Kết quả kiểm tra gần nhất (2026-12-29):
-- `flutter analyze`: **No issues found!**
-- `flutter test`: **42/42 pass**
-- `flutter build web`: **PASS** (Wasm dry run succeeded)
-
-## Lưu ý hiện trạng
-
-- `lib/firebase_options.dart` hiện mới cấu hình nền tảng **Web** (`kIsWeb`). Nếu chạy Android/iOS cần cấu hình thêm qua `flutterfire configure`.
-- `seed/serviceAccountKey.json`, `seed/node_modules/` và `firestore-debug.log` đã được loại trừ trong `.gitignore`.
-- Thiết kế tham chiếu: [Figma — sigma-barber](https://www.figma.com/design/1TAaLdn5jNLYNKrLnFTNm5/sigma-barber?node-id=0-1).
-- Chi tiết các mục đã hoàn thành và còn thiếu xem tại [REVIEW.md](REVIEW.md).
+powershell
+flutter pub get
+flutter run -d chrome

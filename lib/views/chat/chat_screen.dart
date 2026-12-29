@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -64,13 +64,13 @@ class _ChatConversationScreenState extends State<ChatConversationScreen> {
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
-                color: AppColors.surfaceSoft,
+                color: AppColors.surfaceAlt,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
                       'Hỏi thợ về nhuộm/tẩy tóc ngay tại đây. Khi đã tư vấn xong, bạn có thể gửi yêu cầu đặt lịch; thợ sẽ báo giá và thời lượng để bạn duyệt trước khi giữ giờ.',
-                      style: TextStyle(color: AppColors.textMuted),
+                      style: TextStyle(color: AppColors.muted),
                     ),
                     const SizedBox(height: 8),
                     FilledButton.icon(
@@ -216,7 +216,7 @@ class _MessageBubble extends StatelessWidget {
           margin: const EdgeInsets.symmetric(vertical: 5),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: BoxDecoration(
-            color: isOwn ? AppColors.ink : AppColors.surfaceSoft,
+            color: isOwn ? AppColors.ink : AppColors.surfaceAlt,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
@@ -226,20 +226,20 @@ class _MessageBubble extends StatelessWidget {
                 Text(
                   message.senderName,
                   style: TextStyle(
-                    color: isOwn ? Colors.white70 : AppColors.goldDark,
+                    color: isOwn ? Colors.white70 : AppColors.brandDark,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               Text(
                 message.text,
-                style: TextStyle(color: isOwn ? Colors.white : AppColors.text),
+                style: TextStyle(color: isOwn ? Colors.white : AppColors.ink),
               ),
               const SizedBox(height: 3),
               Text(
                 DateFormat('HH:mm').format(message.createdAt),
                 style: TextStyle(
-                  color: isOwn ? Colors.white60 : AppColors.textMuted,
+                  color: isOwn ? Colors.white60 : AppColors.muted,
                   fontSize: 10,
                 ),
               ),

@@ -17,9 +17,10 @@ class AppointmentModel {
   final int totalPrice, totalDurationMinutes, paidAmount, remainingAmount;
   final String date, timeSlot, endTime;
   final List<String> slotIds;
-  final String paymentOption; // 'pay_at_shop'
+  final String paymentOption; // 'full' | 'deposit_30' | 'pay_at_shop'
+  final String transferNote;
   final String
-      status; // awaiting_quote | quote_offered | awaiting_confirmation | pending | confirmed | completed | cancelled | expired | no_show
+      status; // awaiting_payment | awaiting_quote | quote_offered | awaiting_confirmation | pending | confirmed | completed | cancelled | expired | no_show
   final int? quoteBleachPasses, quoteTotalPrice, quoteDurationMinutes;
   final String quoteNotes, customerNote;
   final String refundStatus; // none | refund_pending | refunded
@@ -46,7 +47,8 @@ class AppointmentModel {
     required this.endTime,
     required this.slotIds,
     required this.paymentOption,
-    this.status = 'awaiting_confirmation',
+    this.transferNote = '',
+    this.status = 'awaiting_payment',
     this.quoteBleachPasses,
     this.quoteTotalPrice,
     this.quoteDurationMinutes,
@@ -87,10 +89,9 @@ class AppointmentModel {
         timeSlot: m['timeSlot'] ?? '',
         endTime: m['endTime'] ?? '',
         slotIds: List<String>.from(m['slotIds'] ?? const []),
-        paymentOption: m['paymentOption'] ?? 'pay_at_shop',
-        status: m['status'] == 'awaiting_payment'
-            ? 'awaiting_confirmation'
-            : m['status'] ?? 'awaiting_confirmation',
+        paymentOption: m['paymentOption'] ?? 'full',
+        transferNote: m['transferNote'] ?? '',
+        status: m['status'] ?? 'awaiting_payment',
         quoteBleachPasses: m['quoteBleachPasses'],
         quoteTotalPrice: m['quoteTotalPrice'],
         quoteDurationMinutes: m['quoteDurationMinutes'],
@@ -126,6 +127,7 @@ class AppointmentModel {
         'endTime': endTime,
         'slotIds': slotIds,
         'paymentOption': paymentOption,
+        'transferNote': transferNote,
         'status': status,
         'quoteBleachPasses': quoteBleachPasses,
         'quoteTotalPrice': quoteTotalPrice,
@@ -166,10 +168,7 @@ class AppointmentModel {
     int? revenueAmount,
     DateTime? expiresAt,
     DateTime? checkedInAt,
-    String? date,
-    String? timeSlot,
-    String? endTime,
-    List<String>? slotIds,
+    String? transferNote,
   }) =>
       AppointmentModel.fromMap(id ?? this.id, {
         ...toMap(),
@@ -196,9 +195,6 @@ class AppointmentModel {
         if (revenueAmount != null) 'revenueAmount': revenueAmount,
         if (expiresAt != null) 'expiresAt': _ts(expiresAt),
         if (checkedInAt != null) 'checkedInAt': _ts(checkedInAt),
-        if (date != null) 'date': date,
-        if (timeSlot != null) 'timeSlot': timeSlot,
-        if (endTime != null) 'endTime': endTime,
-        if (slotIds != null) 'slotIds': slotIds,
+        if (transferNote != null) 'transferNote': transferNote,
       });
 }

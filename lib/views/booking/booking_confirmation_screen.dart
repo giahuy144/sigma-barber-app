@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -64,7 +64,7 @@ class _BookingDetailsState extends State<_BookingDetails> {
           appointment.status == 'pending'
               ? Icons.event_available
               : Icons.schedule,
-          color: AppColors.gold,
+          color: AppColors.brand,
           size: 56,
         ),
         const SizedBox(height: 12),
@@ -151,7 +151,7 @@ class _BookingDetailsState extends State<_BookingDetails> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.surfaceSoft,
+              color: AppColors.surfaceAlt,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
@@ -159,20 +159,20 @@ class _BookingDetailsState extends State<_BookingDetails> {
                   ? 'Yêu cầu chưa giữ khung giờ. Tiệm sẽ kiểm tra lịch, tư vấn và gửi báo giá trong chat.'
                   : 'Hãy xem báo giá trong mục Lịch hẹn. Chỉ khi bạn đồng ý, tiệm mới xác nhận và giữ khung giờ.',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.textMuted),
+              style: const TextStyle(color: AppColors.muted),
             ),
           )
         else
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.surfaceSoft,
+              color: AppColors.surfaceAlt,
               borderRadius: BorderRadius.circular(10),
             ),
             child: const Text(
               'Không thu cọc, không cần chuyển khoản. Bạn thanh toán trực tiếp tại tiệm sau khi hoàn thành dịch vụ.',
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textMuted),
+              style: TextStyle(color: AppColors.muted),
             ),
           ),
         const SizedBox(height: 12),
@@ -180,7 +180,7 @@ class _BookingDetailsState extends State<_BookingDetails> {
           FilledButton(
             onPressed: canSubmit ? () => _confirm(context) : null,
             style: FilledButton.styleFrom(
-              backgroundColor: AppColors.gold,
+              backgroundColor: AppColors.brand,
               foregroundColor: AppColors.background,
               minimumSize: const Size.fromHeight(50),
             ),
@@ -294,7 +294,7 @@ class _DetailRow extends StatelessWidget {
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(color: AppColors.textMuted),
+                style: const TextStyle(color: AppColors.muted),
               ),
             ),
             const SizedBox(width: 12),
@@ -303,7 +303,7 @@ class _DetailRow extends StatelessWidget {
                 value,
                 textAlign: TextAlign.end,
                 style: TextStyle(
-                  color: emphasized ? AppColors.goldDark : AppColors.text,
+                  color: emphasized ? AppColors.brandDark : AppColors.ink,
                   fontWeight: emphasized ? FontWeight.w700 : FontWeight.normal,
                 ),
               ),

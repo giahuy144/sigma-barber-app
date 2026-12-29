@@ -139,15 +139,10 @@ class _BookingScreenState extends State<BookingScreen> {
       _showSnack(vm.error ?? 'Không thể tạo giữ chỗ. Vui lòng thử lại.');
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Đặt lịch thành công'),
-        duration: Duration(seconds: 2),
-      ),
+    Navigator.of(context).pushReplacementNamed(
+      '/payment-qr',
+      arguments: id,
     );
-    await Future<void>.delayed(const Duration(seconds: 2));
-    if (!mounted) return;
-    Navigator.of(context).pushNamedAndRemoveUntil('/', (_) => false);
   }
 
   @override

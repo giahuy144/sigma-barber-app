@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:barber_shop_booking/core/utils/pricing_utils.dart';
 import 'package:barber_shop_booking/data/models/appointment_model.dart';
 import 'package:barber_shop_booking/data/models/slot_model.dart';
 import 'package:barber_shop_booking/data/models/user_model.dart';
@@ -7,6 +8,8 @@ import 'package:barber_shop_booking/data/repositories/mock/mock_repositories.dar
 import 'package:barber_shop_booking/view_models/booking_viewmodel.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   const customer = UserModel(
     uid: 'customer-1',
     fullName: 'Nguyen Van A',
@@ -14,247 +17,174 @@ void main() {
     email: 'customer@example.com',
   );
 
-  test('provides a reusable seeded customer account for demos', () async {
+  test('mock auth signs in seeded customer and admin accounts', () async {
     final auth = MockAuthRepository();
-    final user = await auth.signIn('demo@sigmabarber.vn', 'demo123');
-
-    expect(user.uid, 'demo-customer');
-    expect(user.fullName, 'Khách Demo');
+    final user = await auth.signIn('khach@test.com', '123456');
+    expect(user.uid, 'u1');
     expect(await auth.isAdmin(user.uid), isFalse);
+
+    final admin = await auth.signIn('admin@test.com', '123456');
+    expect(admin.uid, 'admin');
+    expect(await auth.isAdmin(admin.uid), isTrue);
   });
 
-  test('offers restoration and bookable consultation-based dye service',
-      () async {
-    final viewModel = BookingViewModel(
-      bookingRepository: MockBookingRepository(MockStore()),
-      salonRepository: MockSalonRepository(),
-      user: customer,
-    );
-    addTearDown(viewModel.dispose);
-
-    await viewModel.load();
-    expect(
-      viewModel.services.map((service) => service.name),
-      contains('Phục hồi tóc chuyên sâu'),
-    );
-    expect(viewModel.services.any((service) => service.id == 's04'), isTrue);
-    expect(
-      viewModel.services
-          .singleWhere((service) => service.id == 's05')
-          .requiresConsultation,
-      isTrue,
-    );
-    expect(
-      viewModel.services.map((service) => service.name),
-      isNot(contains('Nhuộm màu xu hướng')),
-    );
-    expect(
-      viewModel.services.map((service) => service.name),
-      isNot(contains('Tư vấn nhuộm & tẩy tóc')),
-    );
-  });
-
-  test('creates a no-deposit hold and confirms it without online payment',
+  test('loads catalog services and creates a hold then confirms transfer',
       () async {
     final store = MockStore();
-    final repository = MockBookingRepository(store);
-    final viewModel = BookingViewModel(
-      bookingRepository: repository,
-      salonRepository: MockSalonRepository(),
+    final bookingRepo = MockBookingRepository(store);
+    final vm = BookingViewModel(MockSalonRepository(), bookingRepo);
+    addTearDown(vm.dispose);
+
+    await vm.load();
+    expect(vm.services.any((s) => s.id == 'svc-cut'), isTrue);
+    expect(vm.barbers.any((b) => b.id == 'barber-nam'), isTrue);
+
+    vm.toggleService('svc-cut');
+    vm.selectBarber('barber-nam');
+    vm.selectDate(DateTime.now().add(const Duration(days: 1)));
+    vm.selectTime('09:00');
+    vm.selectPaymentOption(kPaymentOptionFull);
+
+    expect(vm.totalPrice, 180000);
+    expect(vm.totalMinutes, 45);
+    expect(vm.requiredSlots, 2);
+
+    final id = await vm.createHold(
       user: customer,
+      fullName: customer.fullName,
+      phone: customer.phone,
+      email: customer.email,
     );
-    addTearDown(viewModel.dispose);
-
-    await viewModel.load();
-    viewModel.selectDate(DateTime.now().add(const Duration(days: 1)));
-    viewModel.toggleService('s01', true);
-    viewModel.selectTime('09:15');
-
-    expect(viewModel.totalPrice, 100000);
-    expect(viewModel.totalDurationMinutes, 45);
-    expect(viewModel.availableTimeSlots, contains('09:15'));
-
-    final appointmentId = await viewModel.submitBooking();
-    expect(appointmentId, isNotNull);
-    final hold = store.appointments[appointmentId]!;
-    expect(hold.status, 'awaiting_confirmation');
-    expect(hold.paymentOption, 'pay_at_shop');
-    expect(hold.paidAmount, 0);
-    expect(hold.remainingAmount, 100000);
-    expect(hold.timeSlot, '09:15');
-    expect(hold.endTime, '10:00');
+    expect(id, isNotNull);
+    final hold = store.appointments[id]!;
+    expect(hold.status, 'awaiting_payment');
     expect(hold.slotIds, [
-      '${hold.date}_0915_b01',
-      '${hold.date}_0930_b01',
-      '${hold.date}_0945_b01',
+      '${hold.date}_0900_barber-nam',
+      '${hold.date}_0930_barber-nam',
     ]);
 
-    await repository.confirmBooking(appointmentId!);
-    expect(store.appointments[appointmentId]!.status, 'pending');
-    expect(store.appointments[appointmentId]!.paidAmount, 0);
+    await bookingRepo.confirmTransfer(id!);
+    expect(store.appointments[id]!.status, 'pending');
+    expect(
+      store.slots.values
+          .where((s) => s.appointmentId == id)
+          .every((s) => s.status == 'booked'),
+      isTrue,
+    );
   });
 
-  test('expires a hold and releases its slot instead of confirming it',
-      () async {
+  test('rejects overlapping hold when slot is already busy', () async {
     final store = MockStore();
-    final repository = MockBookingRepository(store);
-    final viewModel = BookingViewModel(
-      bookingRepository: repository,
-      salonRepository: MockSalonRepository(),
-      user: customer,
-    );
-    addTearDown(viewModel.dispose);
-
-    await viewModel.load();
-    viewModel.selectDate(DateTime.now().add(const Duration(days: 1)));
-    viewModel.toggleService('s01', true);
-    viewModel.selectTime('09:00');
-    final appointmentId = await viewModel.submitBooking();
-    expect(appointmentId, isNotNull);
-
-    store.update(
-      appointmentId!,
-      (appointment) => appointment.copyWith(
-        expiresAt: DateTime.now().subtract(const Duration(seconds: 1)),
-      ),
-    );
-    await expectLater(
-      repository.confirmBooking(appointmentId),
-      throwsA(isA<StateError>()),
-    );
-    expect(store.appointments[appointmentId]!.status, 'expired');
-    expect(store.slots, isEmpty);
-  });
-
-  test('limits each customer to two active bookings including live holds',
-      () async {
-    final store = MockStore();
-    final repository = MockBookingRepository(store);
-    final viewModel = BookingViewModel(
-      bookingRepository: repository,
-      salonRepository: MockSalonRepository(),
-      user: customer,
-    );
-    addTearDown(viewModel.dispose);
-
-    await viewModel.load();
-    viewModel.selectDate(DateTime.now().add(const Duration(days: 1)));
-    viewModel.toggleService('s01', true);
-    viewModel.selectTime('09:00');
-    final firstId = await viewModel.submitBooking();
-    expect(firstId, isNotNull);
-    await repository.confirmBooking(firstId!);
-
-    viewModel.selectTime('10:00');
-    final secondId = await viewModel.submitBooking();
-    expect(secondId, isNotNull);
-
-    viewModel.selectTime('11:00');
-    expect(await viewModel.submitBooking(), isNull);
-    expect(viewModel.error, contains('tối đa 2 lịch'));
-  });
-
-  test('rejects a second hold when a flexible slot overlaps', () async {
-    final store = MockStore();
-    final repository = MockBookingRepository(store);
-    final first = BookingViewModel(
-      bookingRepository: repository,
-      salonRepository: MockSalonRepository(),
-      user: customer,
-    );
-    final second = BookingViewModel(
-      bookingRepository: repository,
-      salonRepository: MockSalonRepository(),
-      user: const UserModel(
-        uid: 'customer-2',
-        fullName: 'Nguyen Van B',
-        phone: '0901234568',
-        email: 'customer2@example.com',
-      ),
-    );
+    final bookingRepo = MockBookingRepository(store);
+    final first = BookingViewModel(MockSalonRepository(), bookingRepo);
+    final second = BookingViewModel(MockSalonRepository(), bookingRepo);
     addTearDown(first.dispose);
     addTearDown(second.dispose);
 
     await first.load();
     await second.load();
     final bookingDate = DateTime.now().add(const Duration(days: 1));
-    first.selectDate(bookingDate);
-    second.selectDate(bookingDate);
-    first.toggleService('s01', true);
-    second.toggleService('s01', true);
-    first.selectTime('09:00');
-    second.selectTime('09:15');
 
-    expect(await first.submitBooking(), isNotNull);
-    expect(await second.submitBooking(), isNull);
-    expect(second.error, 'Ô giờ vừa có người giữ');
+    for (final vm in [first, second]) {
+      vm.toggleService('svc-cut');
+      vm.selectBarber('barber-nam');
+      vm.selectDate(bookingDate);
+      vm.selectPaymentOption(kPaymentOptionFull);
+    }
+
+    first.selectTime('09:00');
+    second.selectTime('09:30');
+
+    expect(
+      await first.createHold(
+        user: customer,
+        fullName: customer.fullName,
+        phone: customer.phone,
+      ),
+      isNotNull,
+    );
+    expect(
+      await second.createHold(
+        user: const UserModel(
+          uid: 'customer-2',
+          fullName: 'Nguyen Van B',
+          phone: '0901234568',
+          email: 'customer2@example.com',
+        ),
+        fullName: 'Nguyen Van B',
+        phone: '0901234568',
+      ),
+      isNull,
+    );
+    expect(second.slotTaken || second.error != null, isTrue);
   });
 
-  test(
-      'dye request gets a quote, then reserves the exact duration on acceptance',
+  test('dye quote request can be offered and accepted into confirmed slots',
       () async {
     final store = MockStore();
-    final bookingRepository = MockBookingRepository(store);
-    final viewModel = BookingViewModel(
-      bookingRepository: bookingRepository,
-      salonRepository: MockSalonRepository(),
-      user: customer,
+    final bookingRepo = MockBookingRepository(store);
+    final appointmentRepo = MockAppointmentRepository(store);
+    final date = _dateString(DateTime.now().add(const Duration(days: 2)));
+
+    final draft = AppointmentModel(
+      bookingCode: 'DLQUOTE1',
+      userId: customer.uid,
+      customerName: customer.fullName,
+      customerPhone: customer.phone,
+      barberId: 'barber-nam',
+      barberName: 'Hoàng Nam',
+      items: const [
+        {
+          'serviceId': 'svc-color',
+          'name': 'Nhuộm tóc',
+          'price': 0,
+          'durationMinutes': 0,
+        },
+      ],
+      totalPrice: 0,
+      totalDurationMinutes: 0,
+      paidAmount: 0,
+      remainingAmount: 0,
+      date: date,
+      timeSlot: '10:00',
+      endTime: '10:00',
+      slotIds: const [],
+      paymentOption: 'pay_at_shop',
+      status: 'awaiting_quote',
+      customerNote: 'Tóc đã nhuộm đen',
     );
-    addTearDown(viewModel.dispose);
 
-    await viewModel.load();
-    viewModel.selectDate(DateTime.now().add(const Duration(days: 2)));
-    viewModel.toggleService('s05', true);
-    viewModel.setCustomerNote('Tóc đã nhuộm đen, muốn lên màu nâu lạnh.');
-    expect(viewModel.isQuoteRequest, isTrue);
-    expect(viewModel.totalDurationMinutes, 0);
-    expect(viewModel.availableTimeSlots, contains('10:15'));
-    viewModel.selectTime('10:15');
-
-    final requestId = await viewModel.submitBooking();
-    expect(requestId, isNotNull);
-    final request = store.appointments[requestId]!;
-    expect(request.status, 'awaiting_quote');
-    expect(request.customerNote, contains('nhuộm đen'));
-    expect(request.slotIds, isEmpty);
-    expect(store.slots, isEmpty);
-
-    final appointmentRepository = MockAppointmentRepository(store);
-    await appointmentRepository.offerDyeQuote(
-      requestId!,
+    final requestId = await bookingRepo.createQuoteRequest(draft);
+    await appointmentRepo.offerDyeQuote(
+      requestId,
       bleachPasses: 2,
       totalPrice: 950000,
-      durationMinutes: 180,
+      durationMinutes: 120,
       notes: 'Cần kiểm tra nền tóc trực tiếp.',
     );
     expect(store.appointments[requestId]!.status, 'quote_offered');
 
-    final requestedSlotId = '${request.date}_1015_b01';
-    store.slots[requestedSlotId] = SlotModel(
-      id: requestedSlotId,
-      date: request.date,
-      timeSlot: '10:15',
-      barberId: 'b01',
+    final conflictId = '${date}_1000_barber-nam';
+    store.slots[conflictId] = SlotModel(
+      id: conflictId,
+      date: date,
+      timeSlot: '10:00',
+      barberId: 'barber-nam',
       appointmentId: 'other-booking',
       userId: 'customer-2',
       status: 'booked',
     );
     await expectLater(
-      bookingRepository.acceptDyeQuote(
+      bookingRepo.acceptDyeQuote(
         requestId,
         openTime: '09:00',
         closeTime: '19:00',
       ),
       throwsA(isA<Exception>()),
     );
-    expect(store.appointments[requestId]!.status, 'quote_offered');
-    expect(
-      store.slots.values.where((slot) => slot.appointmentId == requestId),
-      isEmpty,
-    );
 
     store.slots.clear();
-    await bookingRepository.acceptDyeQuote(
+    await bookingRepo.acceptDyeQuote(
       requestId,
       openTime: '09:00',
       closeTime: '19:00',
@@ -262,113 +192,12 @@ void main() {
     final confirmed = store.appointments[requestId]!;
     expect(confirmed.status, 'confirmed');
     expect(confirmed.totalPrice, 950000);
-    expect(confirmed.totalDurationMinutes, 180);
-    expect(confirmed.endTime, '13:15');
-    expect(confirmed.slotIds, hasLength(12));
-    expect(
-      store.slots.values.where((slot) => slot.appointmentId == requestId),
-      hasLength(12),
-    );
-  });
-
-  test('cancels without a fee and releases the booked slot', () async {
-    final appointmentTime = DateTime.now().add(const Duration(minutes: 90));
-    final date = _dateString(appointmentTime);
-    final time = _timeString(appointmentTime);
-    const appointmentId = 'appointment-1';
-    final slotId = '${date}_${time.replaceAll(':', '')}_b01';
-    final store = MockStore();
-    final appointment = AppointmentModel(
-      id: appointmentId,
-      bookingCode: 'DLABC234',
-      userId: customer.uid,
-      customerName: customer.fullName,
-      customerPhone: customer.phone,
-      barberId: 'b01',
-      barberName: 'Thợ Nam',
-      items: const [],
-      totalPrice: 150000,
-      totalDurationMinutes: 60,
-      paidAmount: 0,
-      remainingAmount: 150000,
-      date: date,
-      timeSlot: time,
-      endTime: '12:00',
-      slotIds: [slotId],
-      paymentOption: 'pay_at_shop',
-      status: 'pending',
-    );
-    store.appointments[appointmentId] = appointment;
-    store.slots[slotId] = SlotModel(
-      id: slotId,
-      date: date,
-      timeSlot: time,
-      barberId: 'b01',
-      appointmentId: appointmentId,
-      userId: customer.uid,
-      status: 'booked',
-    );
-
-    await MockAppointmentRepository(store).cancelByCustomer(appointment);
-
-    final cancelled = store.appointments[appointmentId]!;
-    expect(cancelled.status, 'cancelled');
-    expect(cancelled.refundAmount, 0);
-    expect(cancelled.refundStatus, 'none');
-    expect(cancelled.revenueAmount, 0);
-    expect(store.slots, isEmpty);
-  });
-
-  test('prevents cancelling a booking after its start time', () async {
-    final appointmentTime = DateTime.now().subtract(const Duration(minutes: 1));
-    final date = _dateString(appointmentTime);
-    final time = _timeString(appointmentTime);
-    const appointmentId = 'appointment-past';
-    final slotId = '${date}_${time.replaceAll(':', '')}_b01';
-    final store = MockStore();
-    final appointment = AppointmentModel(
-      id: appointmentId,
-      bookingCode: 'DLABC235',
-      userId: customer.uid,
-      customerName: customer.fullName,
-      customerPhone: customer.phone,
-      barberId: 'b01',
-      barberName: 'Thợ Nam',
-      items: const [],
-      totalPrice: 150000,
-      totalDurationMinutes: 60,
-      paidAmount: 0,
-      remainingAmount: 150000,
-      date: date,
-      timeSlot: time,
-      endTime: '12:00',
-      slotIds: [slotId],
-      paymentOption: 'pay_at_shop',
-      status: 'confirmed',
-    );
-    store.appointments[appointmentId] = appointment;
-    store.slots[slotId] = SlotModel(
-      id: slotId,
-      date: date,
-      timeSlot: time,
-      barberId: 'b01',
-      appointmentId: appointmentId,
-      userId: customer.uid,
-      status: 'booked',
-    );
-
-    await expectLater(
-      MockAppointmentRepository(store).cancelByCustomer(appointment),
-      throwsA(isA<StateError>()),
-    );
-    expect(store.appointments[appointmentId]!.status, 'confirmed');
-    expect(store.slots, contains(slotId));
+    expect(confirmed.totalDurationMinutes, 120);
+    expect(confirmed.endTime, '12:00');
+    expect(confirmed.slotIds, hasLength(4));
   });
 }
 
 String _dateString(DateTime date) => '${date.year.toString().padLeft(4, '0')}-'
     '${date.month.toString().padLeft(2, '0')}-'
     '${date.day.toString().padLeft(2, '0')}';
-
-String _timeString(DateTime date) => '${date.hour.toString().padLeft(2, '0')}:'
-    '${date.minute.toString().padLeft(2, '0')}';

@@ -10,6 +10,7 @@ import '../../../core/utils/web_storage.dart';
 
 import '../../models/appointment_model.dart';
 import '../../models/barber_model.dart';
+import '../../models/chat_message_model.dart';
 import '../../models/hairstyle_model.dart';
 import '../../models/product_model.dart';
 import '../../models/service_model.dart';
@@ -20,6 +21,7 @@ import '../../models/time_slot_model.dart';
 import '../appointment_repository.dart';
 import '../auth_repository.dart';
 import '../booking_repository.dart';
+import '../chat_repository.dart';
 import '../salon_repository.dart';
 
 /// Kho dữ liệu giả dùng chung, để đơn do TV3 tạo hiện ra ở màn của TV2 và TV4.
@@ -27,6 +29,7 @@ import '../salon_repository.dart';
 class MockStore {
   final appointments = <String, AppointmentModel>{};
   final slots = <String, SlotModel>{};
+  final chatMessages = <String, List<ChatMessageModel>>{};
   final _changes = StreamController<void>.broadcast();
   int _nextId = 1;
 
@@ -407,6 +410,115 @@ class MockBookingRepository implements BookingRepository {
   }
 
   @override
+  Future<String> createQuoteRequest(AppointmentModel draft) async {
+    if (draft.status != 'awaiting_quote' ||
+        draft.slotIds.isNotEmpty ||
+        draft.items.length != 1) {
+      throw ArgumentError('Yêu cầu nhuộm/tẩy không hợp lệ.');
+    }
+    final id = store.newId();
+    store.appointments[id] = draft.copyWith(id: id);
+    store.notify();
+    return id;
+  }
+
+  @override
+  Future<void> confirmBooking(String appointmentId) async {
+    final current = store.appointments[appointmentId];
+    if (current == null) {
+      throw StateError('Không tìm thấy lịch hẹn.');
+    }
+    if (current.status == 'pending') return;
+    if (current.status != 'awaiting_confirmation' &&
+        current.status != 'awaiting_payment') {
+      throw StateError('Lịch hẹn không còn ở trạng thái đang giữ chỗ.');
+    }
+    if (current.expiresAt == null ||
+        !current.expiresAt!.isAfter(DateTime.now())) {
+      store.releaseSlots(appointmentId);
+      store.update(appointmentId, (a) => a.copyWith(status: 'expired'));
+      throw StateError('Đã hết 10 phút giữ chỗ. Vui lòng đặt lại khung giờ.');
+    }
+    await confirmTransfer(appointmentId);
+  }
+
+  @override
+  Future<void> acceptDyeQuote(
+    String appointmentId, {
+    required String openTime,
+    required String closeTime,
+  }) async {
+    final appointment = store.appointments[appointmentId];
+    if (appointment == null) {
+      throw StateError('Không tìm thấy yêu cầu đặt lịch.');
+    }
+    final price = appointment.quoteTotalPrice;
+    final duration = appointment.quoteDurationMinutes;
+    if (appointment.status != 'quote_offered' ||
+        price == null ||
+        price <= 0 ||
+        duration == null ||
+        duration <= 0) {
+      throw StateError('Yêu cầu chưa có báo giá hợp lệ từ tiệm.');
+    }
+    final open = parseTimeToMinutes(openTime);
+    final start = parseTimeToMinutes(appointment.timeSlot);
+    final close = parseTimeToMinutes(closeTime);
+    if (start < open || start + duration > close) {
+      throw StateError(
+        'Thời lượng báo giá không phù hợp với giờ đóng cửa. Hãy nhắn tiệm để đổi giờ.',
+      );
+    }
+    final times = occupiedStartTimes(appointment.timeSlot, duration);
+    final slotIds = times
+        .map((t) => buildSlotId(
+              date: appointment.date,
+              time: t,
+              barberId: appointment.barberId,
+            ))
+        .toList(growable: false);
+    if (slotIds.any((id) {
+      final slot = store.slots[id];
+      return slot != null && slot.isBusy && slot.appointmentId != appointmentId;
+    })) {
+      throw const SlotTakenException(
+        'Giờ hẹn mong muốn vừa có người đặt. Hãy nhắn tiệm để chọn giờ khác.',
+      );
+    }
+    for (var i = 0; i < slotIds.length; i++) {
+      store.slots[slotIds[i]] = SlotModel(
+        id: slotIds[i],
+        date: appointment.date,
+        timeSlot: times[i],
+        barberId: appointment.barberId,
+        appointmentId: appointmentId,
+        userId: appointment.userId,
+        status: 'booked',
+      );
+    }
+    final updatedItems = appointment.items
+        .map((item) => {
+              ...item,
+              'price': price,
+              'durationMinutes': duration,
+              'bleachPasses': appointment.quoteBleachPasses,
+            })
+        .toList(growable: false);
+    store.update(
+      appointmentId,
+      (a) => a.copyWith(
+        status: 'confirmed',
+        items: updatedItems,
+        totalPrice: price,
+        totalDurationMinutes: duration,
+        remainingAmount: price,
+        endTime: calculateEndTime(appointment.timeSlot, duration),
+        slotIds: slotIds,
+      ),
+    );
+  }
+
+  @override
   Future<void> confirmTransfer(String appointmentId) async {
     for (final s in store.slots.values
         .where((s) => s.appointmentId == appointmentId)
@@ -485,6 +597,26 @@ class MockAppointmentRepository implements AppointmentRepository {
         appointment.id,
         (current) =>
             current.copyWith(date: date, timeSlot: time, slotIds: [slotId]));
+  }
+
+  @override
+  Future<void> offerDyeQuote(
+    String appointmentId, {
+    required int bleachPasses,
+    required int totalPrice,
+    required int durationMinutes,
+    String notes = '',
+  }) async {
+    store.update(
+      appointmentId,
+      (a) => a.copyWith(
+        status: 'quote_offered',
+        quoteBleachPasses: bleachPasses,
+        quoteTotalPrice: totalPrice,
+        quoteDurationMinutes: durationMinutes,
+        quoteNotes: notes.trim(),
+      ),
+    );
   }
 
   @override
@@ -580,4 +712,87 @@ class MockAppointmentRepository implements AppointmentRepository {
           .where((a) =>
               a.date.compareTo(fromDate) >= 0 && a.date.compareTo(toDate) <= 0)
           .fold<int>(0, (sum, a) => sum + a.revenueAmount);
+}
+
+class MockChatRepository implements ChatRepository {
+  MockChatRepository(this.store);
+  final MockStore store;
+
+  String _validateText(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('Tin nhắn không được để trống.');
+    }
+    if (trimmed.length > 2000) {
+      throw ArgumentError('Tin nhắn vượt quá 2000 ký tự.');
+    }
+    return trimmed;
+  }
+
+  @override
+  Stream<List<ChatMessageModel>> watchMessages(String customerId) =>
+      store.watch(() => List<ChatMessageModel>.unmodifiable(
+            store.chatMessages[customerId] ?? const [],
+          ));
+
+  @override
+  Stream<List<ChatThreadModel>> watchThreads() => store.watch(() {
+        final threads = <ChatThreadModel>[];
+        for (final entry in store.chatMessages.entries) {
+          if (entry.value.isEmpty) continue;
+          final last = entry.value.last;
+          threads.add(ChatThreadModel(
+            customerId: entry.key,
+            customerName: last.customerName,
+            lastMessage: last.text,
+            updatedAt: last.createdAt,
+          ));
+        }
+        threads.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
+        return threads;
+      });
+
+  @override
+  Future<void> sendCustomerMessage({
+    required String customerId,
+    required String customerName,
+    required String text,
+  }) async {
+    final cleaned = _validateText(text);
+    final list = store.chatMessages.putIfAbsent(customerId, () => []);
+    list.add(ChatMessageModel(
+      id: store.newId(),
+      customerId: customerId,
+      customerName: customerName,
+      senderId: customerId,
+      senderName: customerName,
+      text: cleaned,
+      isFromAdmin: false,
+      createdAt: DateTime.now(),
+    ));
+    store.notify();
+  }
+
+  @override
+  Future<void> sendAdminReply({
+    required String customerId,
+    required String customerName,
+    required String adminId,
+    required String adminName,
+    required String text,
+  }) async {
+    final cleaned = _validateText(text);
+    final list = store.chatMessages.putIfAbsent(customerId, () => []);
+    list.add(ChatMessageModel(
+      id: store.newId(),
+      customerId: customerId,
+      customerName: customerName,
+      senderId: adminId,
+      senderName: adminName,
+      text: cleaned,
+      isFromAdmin: true,
+      createdAt: DateTime.now(),
+    ));
+    store.notify();
+  }
 }

@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../../core/utils/pricing_utils.dart';
+import '../../core/utils/format_utils.dart';
 import '../../core/utils/slot_utils.dart';
 import '../models/appointment_model.dart';
 import '../models/slot_model.dart';
@@ -19,6 +19,7 @@ abstract class BookingRepository {
   Stream<List<SlotModel>> watchSlots(String date, String barberId);
   Future<String> createHold(AppointmentModel draft);
   Future<String> createQuoteRequest(AppointmentModel draft);
+  Future<void> confirmTransfer(String appointmentId);
   Future<void> confirmBooking(String appointmentId);
   Future<void> acceptDyeQuote(
     String appointmentId, {
@@ -111,6 +112,10 @@ class FirestoreBookingRepository implements BookingRepository {
   }
 
   @override
+  Future<void> confirmTransfer(String appointmentId) =>
+      _confirmHold(appointmentId);
+
+  @override
   Future<void> confirmBooking(String appointmentId) =>
       _confirmHold(appointmentId);
 
@@ -139,15 +144,16 @@ class FirestoreBookingRepository implements BookingRepository {
           duration <= 0) {
         throw StateError('Yêu cầu chưa có báo giá hợp lệ từ tiệm.');
       }
-      if (parseAppointmentStart(appointment.date, appointment.timeSlot)
-              .difference(DateTime.now())
-              .inMinutes <
-          60) {
+      final start = parseAppointmentDateTime(
+        appointment.date,
+        appointment.timeSlot,
+      );
+      if (start == null || start.difference(DateTime.now()).inMinutes < 60) {
         throw StateError(
           'Giờ mong muốn cần còn trước ít nhất 60 phút. Hãy nhắn tiệm để chọn giờ khác.',
         );
       }
-      final slotIds = requiredSlotIds(
+      final slotIds = _requiredSlotIds(
         date: appointment.date,
         startTime: appointment.timeSlot,
         barberId: appointment.barberId,
@@ -199,7 +205,7 @@ class FirestoreBookingRepository implements BookingRepository {
         'totalPrice': price,
         'totalDurationMinutes': duration,
         'remainingAmount': price,
-        'endTime': addMinutesToTime(appointment.timeSlot, duration),
+        'endTime': calculateEndTime(appointment.timeSlot, duration),
         'slotIds': slotIds,
         'updatedAt': FieldValue.serverTimestamp(),
       });
@@ -219,7 +225,8 @@ class FirestoreBookingRepository implements BookingRepository {
         appointmentSnapshot.data()!,
       );
       if (appointment.status == 'pending') return false;
-      if (appointment.status != 'awaiting_confirmation') {
+      if (appointment.status != 'awaiting_confirmation' &&
+          appointment.status != 'awaiting_payment') {
         throw StateError('Lịch hẹn không còn ở trạng thái đang giữ chỗ.');
       }
 
@@ -361,5 +368,23 @@ class FirestoreBookingRepository implements BookingRepository {
       throw FormatException('Invalid slot ID: $id');
     }
     return '${parts[1].substring(0, 2)}:${parts[1].substring(2)}';
+  }
+
+  List<String> _requiredSlotIds({
+    required String date,
+    required String startTime,
+    required String barberId,
+    required int durationMinutes,
+    required String openTime,
+    required String closeTime,
+  }) {
+    if (durationMinutes <= 0) return const [];
+    final open = parseTimeToMinutes(openTime);
+    final start = parseTimeToMinutes(startTime);
+    final close = parseTimeToMinutes(closeTime);
+    if (start < open || start + durationMinutes > close) return const [];
+    return occupiedStartTimes(startTime, durationMinutes)
+        .map((time) => buildSlotId(date: date, time: time, barberId: barberId))
+        .toList(growable: false);
   }
 }

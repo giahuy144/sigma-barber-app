@@ -261,6 +261,7 @@ class _AppointmentCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final canPay = appointment.status == 'awaiting_payment';
     final canCancel =
         appointment.status == 'pending' || appointment.status == 'confirmed';
     final serviceNames = appointment.items
@@ -344,21 +345,39 @@ class _AppointmentCard extends StatelessWidget {
             const SizedBox(height: 12),
             _CheckInQr(bookingCode: appointment.bookingCode),
           ],
-          if (canCancel) ...[
+          if (canPay || canCancel) ...[
             const SizedBox(height: 12),
-            Align(
-              alignment: Alignment.centerRight,
-              child: OutlinedButton.icon(
-                onPressed: cancelling ? null : onCancel,
-                icon: const Icon(Icons.event_busy_outlined, size: 17),
-                label: Text(cancelling ? 'Đang hủy...' : 'Hủy lịch'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.error,
-                  side: const BorderSide(color: AppColors.error),
-                  minimumSize: const Size(0, 40),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                ),
-              ),
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (canPay)
+                  FilledButton.icon(
+                    onPressed: () => Navigator.of(context).pushNamed(
+                      '/payment-qr',
+                      arguments: appointment.id,
+                    ),
+                    icon: const Icon(Icons.qr_code_rounded, size: 17),
+                    label: const Text('Thanh toán ngay'),
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                  ),
+                if (canCancel)
+                  OutlinedButton.icon(
+                    onPressed: cancelling ? null : onCancel,
+                    icon: const Icon(Icons.event_busy_outlined, size: 17),
+                    label: Text(cancelling ? 'Đang hủy...' : 'Hủy lịch'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.error,
+                      side: const BorderSide(color: AppColors.error),
+                      minimumSize: const Size(0, 40),
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                    ),
+                  ),
+              ],
             ),
           ],
         ],

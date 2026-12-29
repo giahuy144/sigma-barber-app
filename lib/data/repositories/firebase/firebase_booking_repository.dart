@@ -88,6 +88,108 @@ class FirebaseBookingRepository implements BookingRepository {
   }
 
   @override
+  Future<String> createQuoteRequest(AppointmentModel draft) async {
+    if (draft.status != 'awaiting_quote' ||
+        draft.slotIds.isNotEmpty ||
+        draft.items.length != 1) {
+      throw ArgumentError('Yêu cầu nhuộm/tẩy không hợp lệ.');
+    }
+    final appointmentRef = _appointments.doc();
+    await appointmentRef.set({
+      ...draft.copyWith(id: appointmentRef.id).toMap(),
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    return appointmentRef.id;
+  }
+
+  @override
+  Future<void> confirmBooking(String appointmentId) =>
+      confirmTransfer(appointmentId);
+
+  @override
+  Future<void> acceptDyeQuote(
+    String appointmentId, {
+    required String openTime,
+    required String closeTime,
+  }) async {
+    final appointmentRef = _appointments.doc(appointmentId);
+    await _firestore.runTransaction((transaction) async {
+      final snap = await transaction.get(appointmentRef);
+      if (!snap.exists || snap.data() == null) {
+        throw StateError('Không tìm thấy yêu cầu đặt lịch.');
+      }
+      final appointment = AppointmentModel.fromMap(snap.id, snap.data()!);
+      final price = appointment.quoteTotalPrice;
+      final duration = appointment.quoteDurationMinutes;
+      if (appointment.status != 'quote_offered' ||
+          price == null ||
+          price <= 0 ||
+          duration == null ||
+          duration <= 0) {
+        throw StateError('Yêu cầu chưa có báo giá hợp lệ từ tiệm.');
+      }
+      final open = parseTimeToMinutes(openTime);
+      final start = parseTimeToMinutes(appointment.timeSlot);
+      final close = parseTimeToMinutes(closeTime);
+      if (start < open || start + duration > close) {
+        throw StateError(
+          'Thời lượng báo giá không phù hợp với giờ đóng cửa. Hãy nhắn tiệm để đổi giờ.',
+        );
+      }
+      final slotTimes = occupiedStartTimes(appointment.timeSlot, duration);
+      final slotIds = slotTimes
+          .map((t) => buildSlotId(
+                date: appointment.date,
+                time: t,
+                barberId: appointment.barberId,
+              ))
+          .toList(growable: false);
+      final slotRefs = slotIds.map((id) => _slots.doc(id)).toList();
+      final slotSnaps = await Future.wait(slotRefs.map(transaction.get));
+      for (final slotSnap in slotSnaps) {
+        if (slotSnap.exists && slotSnap.data() != null) {
+          final existing = SlotModel.fromMap(slotSnap.id, slotSnap.data()!);
+          if (existing.isBusy && existing.appointmentId != appointmentId) {
+            throw const SlotTakenException(
+              'Giờ hẹn mong muốn vừa có người đặt. Hãy nhắn tiệm để chọn giờ khác.',
+            );
+          }
+        }
+      }
+      for (var i = 0; i < slotRefs.length; i++) {
+        transaction.set(slotRefs[i], {
+          'date': appointment.date,
+          'timeSlot': slotTimes[i],
+          'barberId': appointment.barberId,
+          'appointmentId': appointmentId,
+          'userId': appointment.userId,
+          'status': 'booked',
+          'expiresAt': null,
+        });
+      }
+      final updatedItems = appointment.items
+          .map((item) => {
+                ...item,
+                'price': price,
+                'durationMinutes': duration,
+                'bleachPasses': appointment.quoteBleachPasses,
+              })
+          .toList(growable: false);
+      transaction.update(appointmentRef, {
+        'status': 'confirmed',
+        'items': updatedItems,
+        'totalPrice': price,
+        'totalDurationMinutes': duration,
+        'remainingAmount': price,
+        'endTime': calculateEndTime(appointment.timeSlot, duration),
+        'slotIds': slotIds,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  @override
   Future<void> confirmTransfer(String appointmentId) async {
     final appointmentRef = _appointments.doc(appointmentId);
     await _firestore.runTransaction((transaction) async {

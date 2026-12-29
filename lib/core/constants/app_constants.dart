@@ -25,4 +25,7 @@ class AppConstants {
   static const String accountNo = '0123456789';
   static const String accountName = kBankAccountName;
   static const String vietQrTemplate = 'compact2';
+
+  /// ID dịch vụ nhuộm/tẩy cần tư vấn (khớp `assets/data/services.json`).
+  static const String dyeServiceId = 'svc-color';
 }

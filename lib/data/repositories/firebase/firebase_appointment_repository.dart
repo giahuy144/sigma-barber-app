@@ -171,6 +171,24 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
   }
 
   @override
+  Future<void> offerDyeQuote(
+    String appointmentId, {
+    required int bleachPasses,
+    required int totalPrice,
+    required int durationMinutes,
+    String notes = '',
+  }) async {
+    await _appointments.doc(appointmentId).update({
+      'status': 'quote_offered',
+      'quoteBleachPasses': bleachPasses,
+      'quoteTotalPrice': totalPrice,
+      'quoteDurationMinutes': durationMinutes,
+      'quoteNotes': notes.trim(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  @override
   Future<void> confirm(String id) async {
     await _appointments.doc(id).update({
       'status': 'confirmed',
