@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../../core/utils/appointment_policy.dart';
 import '../../../core/utils/format_utils.dart';
 import '../../../core/utils/slot_utils.dart';
 import '../../models/appointment_model.dart';
@@ -54,40 +55,41 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
 
   @override
   Future<void> cancelByCustomer(AppointmentModel appointment) async {
-    final start =
-        parseAppointmentDateTime(appointment.date, appointment.timeSlot);
-    final until =
-        start == null ? Duration.zero : start.difference(DateTime.now());
-    final refundAmount = calculateRefundAmount(
-      paidAmount: appointment.paidAmount,
-      totalPrice: appointment.totalPrice,
-      untilAppointment: until,
-    );
-    final refundStatus = refundAmount > 0 ? 'refund_pending' : 'none';
-
     final appointmentRef = _appointments.doc(appointment.id);
     await _firestore.runTransaction((transaction) async {
       final snap = await transaction.get(appointmentRef);
       if (!snap.exists || snap.data() == null) {
-        throw Exception('Không tìm thấy lịch hẹn.');
+        throw const AppointmentException('Không tìm thấy lịch hẹn.');
       }
       final current = AppointmentModel.fromMap(snap.id, snap.data()!);
+      final outcome = AppointmentPolicy.customerCancel(
+        status: current.status,
+        totalPrice: current.totalPrice,
+        paidAmount: current.paidAmount,
+        appointmentStart: AppointmentPolicy.appointmentStart(
+          current.date,
+          current.timeSlot,
+        ),
+        now: DateTime.now(),
+      );
+
       final slotRefs = current.slotIds.map((id) => _slots.doc(id)).toList();
       final slotSnaps = await Future.wait(slotRefs.map(transaction.get));
 
       for (var i = 0; i < slotRefs.length; i++) {
         final slotSnap = slotSnaps[i];
         if (slotSnap.exists &&
-            slotSnap.data()?['appointmentId'] == appointment.id) {
+            slotSnap.data()?['appointmentId'] == current.id) {
           transaction.delete(slotRefs[i]);
         }
       }
 
       transaction.update(appointmentRef, {
-        'status': 'cancelled',
+        'status': AppointmentPolicy.statusCancelled,
         'cancelledBy': 'customer',
-        'refundAmount': refundAmount,
-        'refundStatus': refundStatus,
+        'refundAmount': outcome.refundAmount,
+        'refundStatus': outcome.refundStatus,
+        'revenueAmount': outcome.revenueAmount,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
@@ -190,9 +192,18 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
 
   @override
   Future<void> confirm(String id) async {
-    await _appointments.doc(id).update({
-      'status': 'confirmed',
-      'updatedAt': FieldValue.serverTimestamp(),
+    final appointmentRef = _appointments.doc(id);
+    await _firestore.runTransaction((transaction) async {
+      final snap = await transaction.get(appointmentRef);
+      if (!snap.exists || snap.data() == null) {
+        throw const AppointmentException('Không tìm thấy lịch hẹn.');
+      }
+      final current = AppointmentModel.fromMap(snap.id, snap.data()!);
+      AppointmentPolicy.ensureCanConfirm(current.status);
+      transaction.update(appointmentRef, {
+        'status': AppointmentPolicy.statusConfirmed,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
     });
   }
 
@@ -202,23 +213,32 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
     await _firestore.runTransaction((transaction) async {
       final snap = await transaction.get(appointmentRef);
       if (!snap.exists || snap.data() == null) {
-        throw Exception('Không tìm thấy lịch hẹn.');
+        throw const AppointmentException('Không tìm thấy lịch hẹn.');
       }
       final current = AppointmentModel.fromMap(snap.id, snap.data()!);
+      AppointmentPolicy.ensureCanReject(current.status);
+      final outcome = AppointmentPolicy.adminReject(
+        paidAmount: current.paidAmount,
+        reason: reason,
+      );
       final slotRefs = current.slotIds.map((s) => _slots.doc(s)).toList();
       final slotSnaps = await Future.wait(slotRefs.map(transaction.get));
 
       for (var i = 0; i < slotRefs.length; i++) {
         final slotSnap = slotSnaps[i];
-        if (slotSnap.exists && slotSnap.data()?['appointmentId'] == id) {
+        if (slotSnap.exists &&
+            slotSnap.data()?['appointmentId'] == current.id) {
           transaction.delete(slotRefs[i]);
         }
       }
 
       transaction.update(appointmentRef, {
-        'status': 'cancelled',
+        'status': AppointmentPolicy.statusCancelled,
         'cancelledBy': 'admin',
-        'cancelReason': reason,
+        'cancelReason': AppointmentPolicy.cleanRejectReason(reason),
+        'refundAmount': outcome.refundAmount,
+        'refundStatus': outcome.refundStatus,
+        'revenueAmount': outcome.revenueAmount,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
@@ -230,14 +250,13 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
     await _firestore.runTransaction((transaction) async {
       final snap = await transaction.get(appointmentRef);
       if (!snap.exists || snap.data() == null) {
-        throw Exception('Không tìm thấy lịch hẹn.');
+        throw const AppointmentException('Không tìm thấy lịch hẹn.');
       }
-      final totalPrice = (snap.data()!['totalPrice'] is num)
-          ? (snap.data()!['totalPrice'] as num).toInt()
-          : 0;
+      final current = AppointmentModel.fromMap(snap.id, snap.data()!);
+      AppointmentPolicy.ensureCanComplete(current.status);
       transaction.update(appointmentRef, {
-        'status': 'completed',
-        'revenueAmount': totalPrice,
+        'status': AppointmentPolicy.statusCompleted,
+        'revenueAmount': AppointmentPolicy.completionRevenue(current.totalPrice),
         'checkedInAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
@@ -250,21 +269,37 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
     await _firestore.runTransaction((transaction) async {
       final snap = await transaction.get(appointmentRef);
       if (!snap.exists || snap.data() == null) {
-        throw Exception('Không tìm thấy lịch hẹn.');
+        throw const AppointmentException('Không tìm thấy lịch hẹn.');
       }
       final current = AppointmentModel.fromMap(snap.id, snap.data()!);
+      AppointmentPolicy.ensureCanMarkNoShow(
+        status: current.status,
+        appointmentStart: AppointmentPolicy.appointmentStart(
+          current.date,
+          current.timeSlot,
+        ),
+        now: DateTime.now(),
+      );
+      final outcome = AppointmentPolicy.noShow(
+        totalPrice: current.totalPrice,
+        paidAmount: current.paidAmount,
+      );
       final slotRefs = current.slotIds.map((s) => _slots.doc(s)).toList();
       final slotSnaps = await Future.wait(slotRefs.map(transaction.get));
 
       for (var i = 0; i < slotRefs.length; i++) {
         final slotSnap = slotSnaps[i];
-        if (slotSnap.exists && slotSnap.data()?['appointmentId'] == id) {
+        if (slotSnap.exists &&
+            slotSnap.data()?['appointmentId'] == current.id) {
           transaction.delete(slotRefs[i]);
         }
       }
 
       transaction.update(appointmentRef, {
-        'status': 'no_show',
+        'status': AppointmentPolicy.statusNoShow,
+        'refundAmount': outcome.refundAmount,
+        'refundStatus': outcome.refundStatus,
+        'revenueAmount': outcome.revenueAmount,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
@@ -272,9 +307,22 @@ class FirebaseAppointmentRepository implements AppointmentRepository {
 
   @override
   Future<void> markRefunded(String id) async {
-    await _appointments.doc(id).update({
-      'refundStatus': 'refunded',
-      'updatedAt': FieldValue.serverTimestamp(),
+    final appointmentRef = _appointments.doc(id);
+    await _firestore.runTransaction((transaction) async {
+      final snap = await transaction.get(appointmentRef);
+      if (!snap.exists || snap.data() == null) {
+        throw const AppointmentException('Không tìm thấy lịch hẹn.');
+      }
+      final current = AppointmentModel.fromMap(snap.id, snap.data()!);
+      AppointmentPolicy.ensureCanMarkRefunded(
+        status: current.status,
+        refundStatus: current.refundStatus,
+        refundAmount: current.refundAmount,
+      );
+      transaction.update(appointmentRef, {
+        'refundStatus': AppointmentPolicy.refunded,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
     });
   }
 

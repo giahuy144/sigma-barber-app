@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/utils/appointment_policy.dart';
 import '../../../core/utils/slot_utils.dart';
 import '../../../core/utils/web_storage.dart';
 
@@ -565,17 +566,31 @@ class MockAppointmentRepository implements AppointmentRepository {
   Stream<List<AppointmentModel>> watchAll(String status) => store.watch(() =>
       store.appointments.values.where((a) => a.status == status).toList());
 
-  // Bản giả luôn hoàn đủ; chính sách mục 4.6 do TV4 viết ở bản thật.
   @override
   Future<void> cancelByCustomer(AppointmentModel appointment) async {
-    store.releaseSlots(appointment.id);
+    final current = store.appointments[appointment.id];
+    if (current == null) {
+      throw const AppointmentException('Không tìm thấy lịch hẹn.');
+    }
+    final outcome = AppointmentPolicy.customerCancel(
+      status: current.status,
+      totalPrice: current.totalPrice,
+      paidAmount: current.paidAmount,
+      appointmentStart: AppointmentPolicy.appointmentStart(
+        current.date,
+        current.timeSlot,
+      ),
+      now: DateTime.now(),
+    );
+    store.releaseSlots(current.id);
     store.update(
-        appointment.id,
+        current.id,
         (a) => a.copyWith(
-            status: 'cancelled',
+            status: AppointmentPolicy.statusCancelled,
             cancelledBy: 'customer',
-            refundAmount: a.paidAmount,
-            refundStatus: 'refund_pending'));
+            refundAmount: outcome.refundAmount,
+            refundStatus: outcome.refundStatus,
+            revenueAmount: outcome.revenueAmount));
   }
 
   @override
@@ -620,35 +635,94 @@ class MockAppointmentRepository implements AppointmentRepository {
   }
 
   @override
-  Future<void> confirm(String id) async =>
-      store.update(id, (a) => a.copyWith(status: 'confirmed'));
+  Future<void> confirm(String id) async {
+    final current = store.appointments[id];
+    if (current == null) throw const AppointmentException('Không tìm thấy lịch hẹn.');
+    AppointmentPolicy.ensureCanConfirm(current.status);
+    store.update(
+      id,
+      (a) => a.copyWith(status: AppointmentPolicy.statusConfirmed),
+    );
+  }
 
   @override
   Future<void> reject(String id, String reason) async {
+    final current = store.appointments[id];
+    if (current == null) throw const AppointmentException('Không tìm thấy lịch hẹn.');
+    AppointmentPolicy.ensureCanReject(current.status);
+    final outcome = AppointmentPolicy.adminReject(
+      paidAmount: current.paidAmount,
+      reason: reason,
+    );
     store.releaseSlots(id);
     store.update(
         id,
         (a) => a.copyWith(
-            status: 'cancelled', cancelledBy: 'admin', cancelReason: reason));
+            status: AppointmentPolicy.statusCancelled,
+            cancelledBy: 'admin',
+            cancelReason: AppointmentPolicy.cleanRejectReason(reason),
+            refundAmount: outcome.refundAmount,
+            refundStatus: outcome.refundStatus,
+            revenueAmount: outcome.revenueAmount));
   }
 
   @override
-  Future<void> complete(String id) async => store.update(
+  Future<void> complete(String id) async {
+    final current = store.appointments[id];
+    if (current == null) throw const AppointmentException('Không tìm thấy lịch hẹn.');
+    AppointmentPolicy.ensureCanComplete(current.status);
+    store.update(
       id,
       (a) => a.copyWith(
-          status: 'completed',
-          revenueAmount: a.totalPrice,
-          checkedInAt: DateTime.now()));
+        status: AppointmentPolicy.statusCompleted,
+        revenueAmount: AppointmentPolicy.completionRevenue(current.totalPrice),
+        checkedInAt: DateTime.now(),
+      ),
+    );
+  }
 
   @override
   Future<void> markNoShow(String id) async {
+    final current = store.appointments[id];
+    if (current == null) throw const AppointmentException('Không tìm thấy lịch hẹn.');
+    AppointmentPolicy.ensureCanMarkNoShow(
+      status: current.status,
+      appointmentStart: AppointmentPolicy.appointmentStart(
+        current.date,
+        current.timeSlot,
+      ),
+      now: DateTime.now(),
+    );
+    final outcome = AppointmentPolicy.noShow(
+      totalPrice: current.totalPrice,
+      paidAmount: current.paidAmount,
+    );
     store.releaseSlots(id);
-    store.update(id, (a) => a.copyWith(status: 'no_show'));
+    store.update(
+      id,
+      (a) => a.copyWith(
+        status: AppointmentPolicy.statusNoShow,
+        refundAmount: outcome.refundAmount,
+        refundStatus: outcome.refundStatus,
+        revenueAmount: outcome.revenueAmount,
+      ),
+    );
   }
 
   @override
-  Future<void> markRefunded(String id) async =>
-      store.update(id, (a) => a.copyWith(refundStatus: 'refunded'));
+  Future<void> markRefunded(String id) async {
+    final current = store.appointments[id];
+    if (current == null) throw const AppointmentException('Không tìm thấy lịch hẹn.');
+    AppointmentPolicy.ensureCanMarkRefunded(
+      status: current.status,
+      refundStatus: current.refundStatus,
+      refundAmount: current.refundAmount,
+    );
+    store.update(
+      id,
+      (a) => a.copyWith(refundStatus: AppointmentPolicy.refunded),
+    );
+  }
 
   @override
   Future<AppointmentModel> saveAppointment(AppointmentModel appointment) async {

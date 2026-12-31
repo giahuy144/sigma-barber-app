@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/utils/appointment_policy.dart';
 import '../../core/utils/format_utils.dart';
 import '../../data/models/appointment_model.dart';
 import '../../data/models/barber_model.dart';
@@ -1187,38 +1188,15 @@ class _RejectDialog extends StatefulWidget {
 }
 
 class _RejectDialogState extends State<_RejectDialog> {
-  static const List<String> _presetReasons = [
-    'Chưa nhận được tiền',
-    'Sai nội dung CK',
-  ];
-
-  String _selected = _presetReasons.first;
-  bool _isCustom = false;
-  String? _error;
-  final _customController = TextEditingController();
-
-  @override
-  void dispose() {
-    _customController.dispose();
-    super.dispose();
-  }
-
-  void _select(String reason, {bool custom = false}) {
-    setState(() {
-      _selected = reason;
-      _isCustom = custom;
-      _error = null;
-    });
-  }
+  bool _shopFault = false;
 
   void _submit() {
-    final reason = _isCustom ? _customController.text.trim() : _selected;
-    if (reason.isEmpty) {
-      setState(() => _error = _isCustom
-          ? 'Vui lòng nhập lý do từ chối.'
-          : 'Vui lòng chọn lý do từ chối.');
-      return;
-    }
+    final reason = AppointmentPolicy.encodeRejectReason(
+      shopFault: _shopFault,
+      detail: _shopFault
+          ? AppointmentPolicy.defaultRejectShopFault
+          : AppointmentPolicy.defaultRejectNoPayment,
+    );
     Navigator.of(context).pop(reason);
   }
 
@@ -1233,44 +1211,27 @@ class _RejectDialogState extends State<_RejectDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text(
-              'Chọn nhanh lý do từ chối:',
+              'Chọn lý do từ chối:',
               style: TextStyle(color: AppColors.muted, fontSize: 12.5),
             ),
             const SizedBox(height: 10),
-            ..._presetReasons.map(
-              (reason) => _ReasonOption(
-                label: reason,
-                selected: !_isCustom && _selected == reason,
-                onTap: () => _select(reason),
-              ),
+            _ReasonOption(
+              label: AppointmentPolicy.defaultRejectNoPayment,
+              selected: !_shopFault,
+              onTap: () => setState(() => _shopFault = false),
             ),
             _ReasonOption(
-              label: 'Lý do khác',
-              selected: _isCustom,
-              onTap: () => _select('', custom: true),
+              label: AppointmentPolicy.defaultRejectShopFault,
+              selected: _shopFault,
+              onTap: () => setState(() => _shopFault = true),
             ),
-            if (_isCustom) ...[
-              const SizedBox(height: 4),
-              TextField(
-                controller: _customController,
-                maxLines: 2,
-                autofocus: true,
-                onChanged: (_) {
-                  if (_error != null) setState(() => _error = null);
-                },
-                decoration: const InputDecoration(
-                  hintText: 'Nhập lý do khác...',
-                  isDense: true,
-                ),
-              ),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                _error!,
-                style: const TextStyle(color: AppColors.error, fontSize: 12),
-              ),
-            ],
+            const SizedBox(height: 4),
+            Text(
+              _shopFault
+                  ? 'Lỗi từ phía tiệm: hoàn 100% số tiền khách đã chuyển.'
+                  : 'Không nhận được tiền: không phát sinh hoàn tiền.',
+              style: const TextStyle(color: AppColors.muted, fontSize: 12),
+            ),
           ],
         ),
       ),

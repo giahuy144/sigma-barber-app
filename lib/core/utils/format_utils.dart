@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:intl/intl.dart';
 
 import '../constants/app_constants.dart';
+import 'appointment_policy.dart';
 
 const String _bookingCodeChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 final Random _bookingCodeRandom = Random();
@@ -124,7 +125,7 @@ int calculateRetainedAmount({
   if (untilAppointment >= const Duration(hours: AppConstants.freeCancelHours)) {
     return 0;
   }
-  final due = (totalPrice * AppConstants.lateCancelRetentionRate).round();
+  final due = AppointmentPolicy.retentionAmount(totalPrice);
   return due < paidAmount ? due : paidAmount;
 }
 

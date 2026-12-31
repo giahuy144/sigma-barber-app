@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_constants.dart';
+import '../../core/utils/appointment_policy.dart';
 import '../../core/utils/format_utils.dart';
 import '../../data/models/appointment_model.dart';
 import '../../data/repositories/appointment_repository.dart';
@@ -62,7 +62,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
           : 'Bạn hủy trước ít nhất 2 giờ nên được hoàn 100% số tiền đã chuyển. Hiện đơn chưa thanh toán nên không phát sinh hoàn tiền.';
     } else if (appointment.paidAmount == 0) {
       policyText =
-          'Bạn hủy trong vòng dưới 2 giờ trước giờ hẹn. Theo chính sách, tiệm giữ lại 30% giá trị đơn (${formatVnd((appointment.totalPrice * AppConstants.lateCancelRetentionRate).round())}). Đơn chưa thanh toán nên không phát sinh hoàn tiền.';
+          'Bạn hủy trong vòng dưới 2 giờ trước giờ hẹn. Theo chính sách, tiệm giữ lại 30% giá trị đơn (${formatVnd(AppointmentPolicy.retentionAmount(appointment.totalPrice))}). Đơn chưa thanh toán nên không phát sinh hoàn tiền.';
     } else {
       policyText =
           'Bạn hủy trong vòng dưới 2 giờ trước giờ hẹn. Theo chính sách, tiệm giữ lại 30% giá trị đơn (${formatVnd(retained)}) và hoàn lại ${formatVnd(refund)} trên tổng ${formatVnd(appointment.paidAmount)} đã thanh toán.';
