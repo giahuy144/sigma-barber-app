@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:barber_shop_booking/core/theme/app_theme.dart';
 import 'package:barber_shop_booking/data/models/appointment_model.dart';
 import 'package:barber_shop_booking/data/repositories/appointment_repository.dart';
@@ -69,6 +71,24 @@ Future<void> _pumpAdmin(
   await tester.pumpAndSettle();
 }
 
+class _StreamErrorAppointmentRepository extends MockAppointmentRepository {
+  _StreamErrorAppointmentRepository(super.store);
+
+  final _pending = StreamController<List<AppointmentModel>>.broadcast();
+
+  @override
+  Stream<List<AppointmentModel>> watchAll(String status) {
+    if (status == 'pending') return _pending.stream;
+    return Stream.value(const <AppointmentModel>[]);
+  }
+
+  void emitPending(List<AppointmentModel> items) => _pending.add(items);
+
+  void emitPendingError(Object error) => _pending.addError(error);
+
+  Future<void> close() => _pending.close();
+}
+
 void main() {
   setUpAll(() async {
     await initializeDateFormatting('vi');
@@ -130,5 +150,33 @@ void main() {
     expect(find.text('SBSHOW01'), findsOneWidget);
     expect(find.textContaining('Thu thêm'), findsNothing);
     expect(find.text('CỌC 30%'), findsNWidgets(2));
+  });
+
+  testWidgets('stream lỗi khi đã có dữ liệu vẫn hiện thông báo lỗi',
+      (tester) async {
+    final repository = _StreamErrorAppointmentRepository(MockStore());
+    addTearDown(repository.close);
+    await _pumpAdmin(tester, repository);
+
+    repository.emitPending([
+      _appointment(
+        id: 'a-error',
+        bookingCode: 'SBERR001',
+        status: 'pending',
+      ),
+    ]);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    expect(find.text('SBERR001'), findsOneWidget);
+    expect(find.text('Không thể cập nhật danh sách lịch hẹn'), findsNothing);
+
+    repository.emitPendingError(Exception('Mất kết nối máy chủ'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+
+    expect(find.text('SBERR001'), findsOneWidget);
+    expect(find.text('Không thể cập nhật danh sách lịch hẹn'), findsOneWidget);
+    expect(find.text('Mất kết nối máy chủ'), findsOneWidget);
+    expect(find.widgetWithText(OutlinedButton, 'Thử lại'), findsOneWidget);
   });
 }

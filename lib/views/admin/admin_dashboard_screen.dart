@@ -263,6 +263,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           final initialLoading = _vm.isLoading && _vm.appointments.isEmpty;
           final initialError =
               _vm.error != null && _vm.appointments.isEmpty && !_vm.isLoading;
+          final inlineError =
+              _vm.listError != null && _vm.appointments.isNotEmpty;
 
           return RefreshIndicator(
             color: AppColors.brand,
@@ -286,6 +288,16 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 const SizedBox(height: 12),
                 _StatusFilterBar(vm: _vm),
                 const SizedBox(height: 14),
+                if (inlineError) ...[
+                  _MessageCard(
+                    icon: Icons.wifi_off_rounded,
+                    title: 'Không thể cập nhật danh sách lịch hẹn',
+                    message: _vm.listError!,
+                    actionLabel: 'Thử lại',
+                    onAction: _vm.retry,
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 if (initialLoading)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 48),

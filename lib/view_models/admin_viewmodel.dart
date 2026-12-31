@@ -79,6 +79,9 @@ class AdminViewModel extends ChangeNotifier {
   bool isLoading = false;
   String? error;
 
+  /// Lỗi phát sinh từ stream danh sách lịch hẹn (tách khỏi lỗi thao tác).
+  String? listError;
+
   // --- Trạng thái thao tác --------------------------------------------------
   String? busyAppointmentId;
   String? busyAction;
@@ -131,6 +134,7 @@ class AdminViewModel extends ChangeNotifier {
     _started = true;
     isLoading = true;
     error = null;
+    listError = null;
     _byStatus.clear();
     for (final status in watchedStatuses) {
       _subscriptions[status]?.cancel();
@@ -144,7 +148,9 @@ class AdminViewModel extends ChangeNotifier {
           notifyListeners();
         },
         onError: (Object exception) {
-          error = _cleanError(exception);
+          final message = _cleanError(exception);
+          listError = message;
+          error = message;
           isLoading = false;
           notifyListeners();
         },
