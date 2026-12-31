@@ -102,12 +102,16 @@ class AdminViewModel extends ChangeNotifier {
   bool get hasSearch => searchQuery.trim().isNotEmpty;
 
   /// Danh sách đơn sau khi lọc theo nhóm trạng thái và mã đặt lịch.
+  ///
+  /// Khi đang tìm kiếm theo mã (kể cả một phần), bỏ qua nhóm trạng thái để
+  /// đơn khớp luôn hiển thị dù thuộc nhóm nào.
   List<AppointmentModel> get visibleAppointments {
     final keyword = searchQuery.trim().toUpperCase();
     return appointments.where((item) {
       if (item.status == 'awaiting_payment') return false;
-      if (!statusFilter.statuses.contains(item.status)) return false;
-      if (keyword.isEmpty) return true;
+      if (keyword.isEmpty) {
+        return statusFilter.statuses.contains(item.status);
+      }
       return item.bookingCode.toUpperCase().contains(keyword);
     }).toList(growable: false);
   }

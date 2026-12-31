@@ -152,6 +152,56 @@ void main() {
     expect(find.text('CỌC 30%'), findsNWidgets(2));
   });
 
+  testWidgets('tìm một phần mã đặt lịch ra kết quả ở nhóm trạng thái khác',
+      (tester) async {
+    final store = MockStore();
+    for (final appointment in [
+      _appointment(
+        id: 'a-pending',
+        bookingCode: 'SBPEND01',
+        status: 'pending',
+      ),
+      _appointment(
+        id: 'a-confirmed',
+        bookingCode: 'SBCONF01',
+        status: 'confirmed',
+      ),
+      _appointment(
+        id: 'a-completed',
+        bookingCode: 'SBDONE01',
+        status: 'completed',
+      ),
+      _appointment(
+        id: 'a-cancelled',
+        bookingCode: 'SBCANC01',
+        status: 'cancelled',
+      ),
+    ]) {
+      store.appointments[appointment.id] = appointment;
+    }
+
+    await _pumpAdmin(tester, MockAppointmentRepository(store));
+
+    expect(find.text('SBPEND01'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'DONE');
+    await tester.pumpAndSettle();
+    expect(find.text('SBDONE01'), findsOneWidget);
+    expect(find.text('SBPEND01'), findsNothing);
+
+    await tester.tap(find.byTooltip('Xóa tìm kiếm'));
+    await tester.pumpAndSettle();
+    expect(find.text('SBPEND01'), findsOneWidget);
+
+    await tester.tap(find.text('Hoàn thành').first);
+    await tester.pumpAndSettle();
+    expect(find.text('SBDONE01'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), 'PEND');
+    await tester.pumpAndSettle();
+    expect(find.text('SBPEND01'), findsOneWidget);
+    expect(find.text('SBDONE01'), findsNothing);
+  });
+
   testWidgets('stream lỗi khi đã có dữ liệu vẫn hiện thông báo lỗi',
       (tester) async {
     final repository = _StreamErrorAppointmentRepository(MockStore());

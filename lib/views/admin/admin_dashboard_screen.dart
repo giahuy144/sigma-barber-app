@@ -320,7 +320,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         ? 'Không tìm thấy đơn phù hợp'
                         : 'Chưa có đơn trong nhóm này',
                     message: _vm.hasSearch
-                        ? 'Không có mã đặt lịch nào khớp "${_vm.searchQuery}" trong nhóm ${_vm.statusFilter.label}. Thử mã khác hoặc xóa tìm kiếm.'
+                        ? 'Không có mã đặt lịch nào khớp "${_vm.searchQuery}". Thử mã khác hoặc xóa tìm kiếm.'
                         : 'Các đơn ở trạng thái "${_vm.statusFilter.label}" sẽ hiển thị tại đây.',
                     actionLabel: _vm.hasSearch ? 'Xóa tìm kiếm' : null,
                     onAction: _vm.hasSearch
