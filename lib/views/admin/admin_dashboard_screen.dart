@@ -743,9 +743,13 @@ class _AppointmentCard extends StatelessWidget {
     final item = appointment;
     final meta = _statusMeta(item.status);
     final isFull = item.paymentOption == 'full';
+    final showRemaining =
+        item.status == 'pending' || item.status == 'confirmed';
     final paymentText = isFull
         ? 'CK ĐỦ 100%'
-        : 'CỌC 30% • Thu thêm ${formatVnd(item.remainingAmount)}';
+        : showRemaining
+            ? 'CỌC 30% • Thu thêm ${formatVnd(item.remainingAmount)}'
+            : 'CỌC 30%';
     final paymentColor = isFull ? AppColors.success : const Color(0xFFFFB74D);
     final serviceItems = item.items
         .where((entry) => (entry['name']?.toString() ?? '').trim().isNotEmpty)
