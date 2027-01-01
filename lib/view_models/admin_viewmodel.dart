@@ -79,6 +79,9 @@ class AdminViewModel extends ChangeNotifier {
   bool isLoading = false;
   String? error;
 
+  /// Lỗi phát sinh từ stream danh sách lịch hẹn (tách khỏi lỗi thao tác).
+  String? listError;
+
   // --- Trạng thái thao tác --------------------------------------------------
   String? busyAppointmentId;
   String? busyAction;
@@ -99,12 +102,16 @@ class AdminViewModel extends ChangeNotifier {
   bool get hasSearch => searchQuery.trim().isNotEmpty;
 
   /// Danh sách đơn sau khi lọc theo nhóm trạng thái và mã đặt lịch.
+  ///
+  /// Khi đang tìm kiếm theo mã (kể cả một phần), bỏ qua nhóm trạng thái để
+  /// đơn khớp luôn hiển thị dù thuộc nhóm nào.
   List<AppointmentModel> get visibleAppointments {
     final keyword = searchQuery.trim().toUpperCase();
     return appointments.where((item) {
       if (item.status == 'awaiting_payment') return false;
-      if (!statusFilter.statuses.contains(item.status)) return false;
-      if (keyword.isEmpty) return true;
+      if (keyword.isEmpty) {
+        return statusFilter.statuses.contains(item.status);
+      }
       return item.bookingCode.toUpperCase().contains(keyword);
     }).toList(growable: false);
   }
@@ -131,6 +138,7 @@ class AdminViewModel extends ChangeNotifier {
     _started = true;
     isLoading = true;
     error = null;
+    listError = null;
     _byStatus.clear();
     for (final status in watchedStatuses) {
       _subscriptions[status]?.cancel();
@@ -144,7 +152,9 @@ class AdminViewModel extends ChangeNotifier {
           notifyListeners();
         },
         onError: (Object exception) {
-          error = _cleanError(exception);
+          final message = _cleanError(exception);
+          listError = message;
+          error = message;
           isLoading = false;
           notifyListeners();
         },
