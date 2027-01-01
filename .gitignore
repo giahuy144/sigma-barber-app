@@ -50,3 +50,4 @@ app.*.map.json
 # Firebase seed secrets & local deps
 seed/serviceAccountKey.json
 seed/node_modules/
+rules_test/node_modules/
